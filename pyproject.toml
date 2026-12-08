@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cohere-context"
+version = "0.1.0"
+description = "Adaptive request-local contextual decoding for Cohere Transcribe 2 Nano on MLX"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["mlx==0.32.5", "mlx-audio==0.6.10", "numpy>=1.26", "tokenizers>=0.20", "huggingface-hub"]
+
+[project.optional-dependencies]
+server = ["fastapi", "uvicorn", "python-multipart"]
+
+[project.scripts]
+cohere-context-server = "cohere_context.server:main"
+
+[tool.setuptools.packages.find]
+include = ["cohere_context*"]

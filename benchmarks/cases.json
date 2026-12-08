@@ -1,0 +1,1009 @@
+{
+  "hints": {
+    "main": [
+      "Asgeir",
+      "Vaelthar",
+      "Morvayne",
+      "Feris",
+      "Aniya",
+      "Lucien",
+      "Whiterun",
+      "Riften",
+      "Kynesgrove",
+      "Serana",
+      "Falkreath",
+      "Draugr",
+      "Solstheim",
+      "Boethiah",
+      "Kaidan",
+      "Vayne"
+    ],
+    "holdout": [
+      "Mzulft",
+      "Ustengrav",
+      "Rorikstead",
+      "Sahloknir",
+      "Jorrvaskr",
+      "Aventus Aretino",
+      "Dark Brotherhood",
+      "Farkas",
+      "Vilkas",
+      "Sovngarde",
+      "Asgeir",
+      "Vaelthar",
+      "Morvayne",
+      "Feris",
+      "Aniya",
+      "Lucien",
+      "Whiterun",
+      "Riften",
+      "Kynesgrove",
+      "Serana",
+      "Falkreath",
+      "Draugr",
+      "Solstheim",
+      "Boethiah",
+      "Kaidan",
+      "Vayne"
+    ],
+    "fresh": [
+      "Mzulft",
+      "Ustengrav",
+      "Rorikstead",
+      "Sahloknir",
+      "Jorrvaskr",
+      "Aventus Aretino",
+      "Dark Brotherhood",
+      "Farkas",
+      "Vilkas",
+      "Sovngarde",
+      "Asgeir",
+      "Vaelthar",
+      "Morvayne",
+      "Feris",
+      "Aniya",
+      "Lucien",
+      "Whiterun",
+      "Riften",
+      "Kynesgrove",
+      "Serana",
+      "Falkreath",
+      "Draugr",
+      "Solstheim",
+      "Boethiah",
+      "Kaidan",
+      "Vayne",
+      "Balgruuf",
+      "Irileth",
+      "Odahviing",
+      "Karthwasten",
+      "Nazeem",
+      "Aela",
+      "Delphine",
+      "Miraak",
+      "Thalmor",
+      "High Hrothgar",
+      "Alduin",
+      "Paarthurnax",
+      "Durnehviir",
+      "Blackreach",
+      "Markarth",
+      "Morthal",
+      "Saarthal",
+      "Winterhold",
+      "Skuldafn",
+      "Windhelm",
+      "Ivarstead",
+      "Hjaalmarch",
+      "Hafingar",
+      "Volunruud",
+      "Labyrinthian",
+      "Dimhollow",
+      "Ysgramor",
+      "Kodlak",
+      "Njada",
+      "Skjor",
+      "Eorlund",
+      "Athis",
+      "Ralis",
+      "Neloth",
+      "Teldryn",
+      "Drelas",
+      "Madanach",
+      "Mercer Frey",
+      "Brynjolf",
+      "Karliah",
+      "Cicero",
+      "Astrid",
+      "Nazir",
+      "Babette",
+      "Belethor",
+      "Farengar",
+      "Lydia"
+    ]
+  },
+  "rows": [
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Asgeir",
+      "ref": "Could you tell Asgeir that supper is ready?",
+      "file": "Daniel-0.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Vaelthar",
+      "ref": "I would rather not challenge Vaelthar again.",
+      "file": "Daniel-1.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Morvayne",
+      "ref": "The letter was addressed to Morvayne.",
+      "file": "Daniel-2.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Feris",
+      "ref": "Has Feris seen my lantern?",
+      "file": "Daniel-3.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Aniya",
+      "ref": "Wait here until Aniya comes back.",
+      "file": "Daniel-4.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Kynesgrove",
+      "ref": "The caravan passed through Kynesgrove yesterday.",
+      "file": "Daniel-5.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Falkreath",
+      "ref": "A courier arrived from Falkreath this morning.",
+      "file": "Daniel-6.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Boethiah",
+      "ref": "He left an offering to Boethiah.",
+      "file": "Daniel-7.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Kaidan",
+      "ref": "Kaidan should take the first watch.",
+      "file": "Daniel-8.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "Vayne",
+      "ref": "I thought Vayne was staying in town.",
+      "file": "Daniel-9.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "As gear gets heavier, walking becomes difficult.",
+      "file": "Daniel-10.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "The ferry is running late today.",
+      "file": "Daniel-11.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "The vein was visible beneath his skin.",
+      "file": "Daniel-12.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "The white run of paint dried overnight.",
+      "file": "Daniel-13.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "Serena is a tennis player.",
+      "file": "Daniel-14.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "The old bridge collapsed during the storm.",
+      "file": "Daniel-15.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "Can you bring a bowl of soup?",
+      "file": "Daniel-16.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Daniel",
+      "target": "",
+      "ref": "I do not want to go to the market.",
+      "file": "Daniel-17.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Asgeir",
+      "ref": "Could you tell Asgeir that supper is ready?",
+      "file": "Samantha-0.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Vaelthar",
+      "ref": "I would rather not challenge Vaelthar again.",
+      "file": "Samantha-1.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Morvayne",
+      "ref": "The letter was addressed to Morvayne.",
+      "file": "Samantha-2.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Feris",
+      "ref": "Has Feris seen my lantern?",
+      "file": "Samantha-3.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Aniya",
+      "ref": "Wait here until Aniya comes back.",
+      "file": "Samantha-4.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Kynesgrove",
+      "ref": "The caravan passed through Kynesgrove yesterday.",
+      "file": "Samantha-5.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Falkreath",
+      "ref": "A courier arrived from Falkreath this morning.",
+      "file": "Samantha-6.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Boethiah",
+      "ref": "He left an offering to Boethiah.",
+      "file": "Samantha-7.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Kaidan",
+      "ref": "Kaidan should take the first watch.",
+      "file": "Samantha-8.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "Vayne",
+      "ref": "I thought Vayne was staying in town.",
+      "file": "Samantha-9.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "As gear gets heavier, walking becomes difficult.",
+      "file": "Samantha-10.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "The ferry is running late today.",
+      "file": "Samantha-11.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "The vein was visible beneath his skin.",
+      "file": "Samantha-12.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "The white run of paint dried overnight.",
+      "file": "Samantha-13.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "Serena is a tennis player.",
+      "file": "Samantha-14.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "The old bridge collapsed during the storm.",
+      "file": "Samantha-15.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "Can you bring a bowl of soup?",
+      "file": "Samantha-16.aiff"
+    },
+    {
+      "dataset": "main",
+      "voice": "Samantha",
+      "target": "",
+      "ref": "I do not want to go to the market.",
+      "file": "Samantha-17.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Mzulft",
+      "ref": "The ruins of Mzulft are to the east.",
+      "file": "holdout-Karen-0.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Ustengrav",
+      "ref": "We found the horn near Ustengrav.",
+      "file": "holdout-Karen-1.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Rorikstead",
+      "ref": "The farmer traveled to Rorikstead.",
+      "file": "holdout-Karen-2.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Sahloknir",
+      "ref": "The dragon was called Sahloknir.",
+      "file": "holdout-Karen-3.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Jorrvaskr",
+      "ref": "Meet me outside Jorrvaskr tonight.",
+      "file": "holdout-Karen-4.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Aventus Aretino",
+      "ref": "Speak to Aventus Aretino first.",
+      "file": "holdout-Karen-5.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Dark Brotherhood",
+      "ref": "He joined the Dark Brotherhood last year.",
+      "file": "holdout-Karen-6.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Farkas",
+      "ref": "Did Farkas bring his sword?",
+      "file": "holdout-Karen-7.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Vilkas",
+      "ref": "Vilkas was training in the yard.",
+      "file": "holdout-Karen-8.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "Sovngarde",
+      "ref": "Perhaps we will meet again in Sovngarde.",
+      "file": "holdout-Karen-9.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "My neighbor Serena is visiting tomorrow.",
+      "file": "holdout-Karen-10.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "The vein in my arm has a bruise.",
+      "file": "holdout-Karen-11.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "The ferry is late and we have to wait.",
+      "file": "holdout-Karen-12.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "I saw a white run of paint down the wall.",
+      "file": "holdout-Karen-13.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "The guard was standing near the gate.",
+      "file": "holdout-Karen-14.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "As gear gets older it tends to break.",
+      "file": "holdout-Karen-15.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "The dark brother had left the house.",
+      "file": "holdout-Karen-16.aiff"
+    },
+    {
+      "dataset": "holdout",
+      "voice": "Karen",
+      "target": "",
+      "ref": "Vargas is a common surname.",
+      "file": "holdout-Karen-17.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Asgeir",
+      "ref": "I left the ring with Asgeir at the tavern.",
+      "file": "Moira-0.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Vaelthar",
+      "ref": "Has anyone seen Vaelthar since the storm?",
+      "file": "Moira-1.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Kynesgrove",
+      "ref": "Our next destination is Kynesgrove.",
+      "file": "Moira-2.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Mzulft",
+      "ref": "I have never been inside Mzulft before.",
+      "file": "Moira-3.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Ustengrav",
+      "ref": "Take the path north toward Ustengrav.",
+      "file": "Moira-4.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Jorrvaskr",
+      "ref": "The feast is being held at Jorrvaskr.",
+      "file": "Moira-5.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Sahloknir",
+      "ref": "Sahloknir rose from the burial mound.",
+      "file": "Moira-6.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Boethiah",
+      "ref": "Never swear an oath to Boethiah.",
+      "file": "Moira-7.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Kaidan",
+      "ref": "Tell Kaidan to guard the entrance.",
+      "file": "Moira-8.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Aniya",
+      "ref": "Perhaps Aniya can make a healing potion.",
+      "file": "Moira-9.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Balgruuf",
+      "ref": "The letter bears the seal of Balgruuf.",
+      "file": "Moira-10.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Irileth",
+      "ref": "Irileth is waiting by the doors.",
+      "file": "Moira-11.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Odahviing",
+      "ref": "We must summon Odahviing before sunset.",
+      "file": "Moira-12.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Karthwasten",
+      "ref": "There is a mine at Karthwasten.",
+      "file": "Moira-13.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Nazeem",
+      "ref": "Nazeem was talking about the Cloud District.",
+      "file": "Moira-14.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Aela",
+      "ref": "Aela heard the wolves last night.",
+      "file": "Moira-15.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Delphine",
+      "ref": "Delphine will meet us by the river.",
+      "file": "Moira-16.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Miraak",
+      "ref": "Did Miraak steal another dragon soul?",
+      "file": "Moira-17.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "Thalmor",
+      "ref": "The Thalmor are watching the road.",
+      "file": "Moira-18.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "High Hrothgar",
+      "ref": "The monks live at High Hrothgar.",
+      "file": "Moira-19.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "Serena and her brother went shopping.",
+      "file": "Moira-20.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "There is a ferry leaving at noon.",
+      "file": "Moira-21.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "I saw a vein of silver in the rock.",
+      "file": "Moira-22.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "As gear breaks you have to replace it.",
+      "file": "Moira-23.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "Caden is my cousin from Melbourne.",
+      "file": "Moira-24.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The dark brother spoke to the judge.",
+      "file": "Moira-25.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The white run of paint ruined the wall.",
+      "file": "Moira-26.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The old grove is full of pine trees.",
+      "file": "Moira-27.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The mayor said the mine was closing.",
+      "file": "Moira-28.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "Ayla was waiting for the bus.",
+      "file": "Moira-29.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The tailor repaired my coat.",
+      "file": "Moira-30.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "We had dinner with Anaya and Sarah.",
+      "file": "Moira-31.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The soldiers were marching in silence.",
+      "file": "Moira-32.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "I need to check the map before we go.",
+      "file": "Moira-33.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "The ferries are running all night.",
+      "file": "Moira-34.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Moira",
+      "target": "",
+      "ref": "He is a very brave and honest man.",
+      "file": "Moira-35.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Asgeir",
+      "ref": "I left the ring with Asgeir at the tavern.",
+      "file": "Alex-0.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Vaelthar",
+      "ref": "Has anyone seen Vaelthar since the storm?",
+      "file": "Alex-1.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Kynesgrove",
+      "ref": "Our next destination is Kynesgrove.",
+      "file": "Alex-2.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Mzulft",
+      "ref": "I have never been inside Mzulft before.",
+      "file": "Alex-3.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Ustengrav",
+      "ref": "Take the path north toward Ustengrav.",
+      "file": "Alex-4.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Jorrvaskr",
+      "ref": "The feast is being held at Jorrvaskr.",
+      "file": "Alex-5.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Sahloknir",
+      "ref": "Sahloknir rose from the burial mound.",
+      "file": "Alex-6.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Boethiah",
+      "ref": "Never swear an oath to Boethiah.",
+      "file": "Alex-7.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Kaidan",
+      "ref": "Tell Kaidan to guard the entrance.",
+      "file": "Alex-8.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Aniya",
+      "ref": "Perhaps Aniya can make a healing potion.",
+      "file": "Alex-9.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Balgruuf",
+      "ref": "The letter bears the seal of Balgruuf.",
+      "file": "Alex-10.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Irileth",
+      "ref": "Irileth is waiting by the doors.",
+      "file": "Alex-11.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Odahviing",
+      "ref": "We must summon Odahviing before sunset.",
+      "file": "Alex-12.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Karthwasten",
+      "ref": "There is a mine at Karthwasten.",
+      "file": "Alex-13.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Nazeem",
+      "ref": "Nazeem was talking about the Cloud District.",
+      "file": "Alex-14.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Aela",
+      "ref": "Aela heard the wolves last night.",
+      "file": "Alex-15.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Delphine",
+      "ref": "Delphine will meet us by the river.",
+      "file": "Alex-16.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Miraak",
+      "ref": "Did Miraak steal another dragon soul?",
+      "file": "Alex-17.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "Thalmor",
+      "ref": "The Thalmor are watching the road.",
+      "file": "Alex-18.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "High Hrothgar",
+      "ref": "The monks live at High Hrothgar.",
+      "file": "Alex-19.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "Serena and her brother went shopping.",
+      "file": "Alex-20.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "There is a ferry leaving at noon.",
+      "file": "Alex-21.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "I saw a vein of silver in the rock.",
+      "file": "Alex-22.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "As gear breaks you have to replace it.",
+      "file": "Alex-23.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "Caden is my cousin from Melbourne.",
+      "file": "Alex-24.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The dark brother spoke to the judge.",
+      "file": "Alex-25.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The white run of paint ruined the wall.",
+      "file": "Alex-26.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The old grove is full of pine trees.",
+      "file": "Alex-27.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The mayor said the mine was closing.",
+      "file": "Alex-28.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "Ayla was waiting for the bus.",
+      "file": "Alex-29.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The tailor repaired my coat.",
+      "file": "Alex-30.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "We had dinner with Anaya and Sarah.",
+      "file": "Alex-31.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The soldiers were marching in silence.",
+      "file": "Alex-32.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "I need to check the map before we go.",
+      "file": "Alex-33.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "The ferries are running all night.",
+      "file": "Alex-34.aiff"
+    },
+    {
+      "dataset": "fresh",
+      "voice": "Alex",
+      "target": "",
+      "ref": "He is a very brave and honest man.",
+      "file": "Alex-35.aiff"
+    }
+  ]
+}
