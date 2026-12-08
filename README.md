@@ -1,88 +1,210 @@
 # Cohere Context
 
-Request-local hotword and phrase biasing for Cohere Transcribe 2 Nano on Apple Silicon (MLX). No training, new weights, API key or external inference service required. This is an unofficial extension, not a Cohere product.
+Give [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) a list of names or phrases to listen for. This project adds contextual vocabulary support to the original speech recognition model, running locally on Apple Silicon with [MLX](https://github.com/ml-explore/mlx).
 
-## Quick start
+I built this for SkyrimNet, where characters have names that even good speech recognition models tend to misspell. The same approach can be used for people's names, place names, technical terms or any vocabulary your application already knows about.
 
-Python 3.10+ on Apple Silicon. Tested with mlx-audio 0.6.10, MLX 0.32.5 and the unmodified 8-bit Nano checkpoint.
+Here's what happened when I tested a recording containing the name *Vaelthar*:
+
+| | Transcription |
+| --- | --- |
+| Original model | I would rather not challenge Viltha again. |
+| With contextual hints | I would rather not challenge Vaelthar again. |
+
+Both transcriptions use the same 450M-parameter model. The second has a list of possible names to draw from when choosing a spelling. You can change that list for every request without training the model again.
+
+On my original 62-recording Skyrim test, correct recognition of target names and phrases went from **2/30 to 27/30 (6.7% to 90%)**, with median transcription time increasing from about 113 ms to 128 ms on an M1 Pro. See [the evaluation](#evaluation) for the test conditions and limitations.
+
+## Installation
+
+You need an Apple Silicon Mac, Python 3.10 or newer, and Git. The tested setup uses the 8-bit Nano checkpoint, MLX 0.32.5 and mlx-audio 0.6.10.
+
+Open Terminal and run:
 
 ```sh
+git clone https://github.com/rhinos0608/cohere-context.git
+cd cohere-context
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[server]'
+python -m pip install -e '.[server]'
+```
+
+The first time you load the model, mlx-audio downloads the checkpoint from Hugging Face (roughly 565 MB for the weights). Subsequent runs can use the cached copy. Transcription takes place on your Mac; you don't need an API key.
+
+## Try it with your own audio
+
+There are two ways to use Cohere Context: as a local HTTP server for another application, or directly from Python. Start with the server if you want to try it without writing any Python.
+
+### Start the server
+
+From the repository directory, with your virtual environment activated:
+
+```sh
 cohere-context-server --port 8094
 ```
 
-The model is downloaded by mlx-audio if not cached. Pass `--model /path/to/model` to use a local checkpoint. The server binds only to localhost and has no authentication; do not expose it directly to the internet.
+Leave that terminal open. In a second terminal, run the following command to check that the model has loaded:
+
+```sh
+curl http://127.0.0.1:8094/health
+```
+
+You should get a JSON response with `"ready":true`. If the request fails, check the first terminal for download or startup errors.
+
+### Send a recording
+
+Generate a short test recording in your second terminal:
+
+```sh
+say -v Daniel -r 180 -o speech.aiff "I would rather not challenge Vaelthar again."
+```
+
+If Daniel isn't installed, download the voice in System Settings or omit `-v Daniel` to use your default voice. To try your own recording instead, replace `speech.aiff` in the next two commands with its path.
+
+First, try the original model without hints:
 
 ```sh
 curl http://127.0.0.1:8094/v1/audio/transcriptions \
-  -F file=@speech.wav \
-  -F model=cohere-transcribe-2.0-nano-8bit \
-  -F 'hotwords=["Vaelthar","Kynesgrove","Dark Brotherhood"]' \
-  -F response_format=verbose_json
+  -F file=@speech.aiff
 ```
 
-Also accepts `prompt`, `context`, and `initial_prompt` as lexical hints (not instructions). Explicit JSON lists are preferred. Up to 96 hints, 8192 characters per field; free prose parsing is heuristic. Returns text, JSON or verbose JSON with word timestamps when supported by the model. This is a transcription endpoint, not a complete OpenAI API implementation.
+Then send the same recording with the name you want the model to recognise:
 
-## Python API
+```sh
+curl http://127.0.0.1:8094/v1/audio/transcriptions \
+  -F file=@speech.aiff \
+  -F 'hotwords=["Vaelthar"]'
+```
+
+For the Daniel recording in my test, the second request returned:
+
+```json
+{"text":"I would rather not challenge Vaelthar again."}
+```
+
+Your results will depend on the recording and pronunciation. Try adding some unrelated names to the list, or use a different sentence altogether. Hints are suggestions; the model can still choose other words.
+
+### Connect an existing application
+
+For a client that supports a custom transcription provider, use these settings:
+
+| Setting | Value |
+| --- | --- |
+| Base URL | `http://127.0.0.1:8094/v1` |
+| Model | `cohere-transcribe-2.0-nano-8bit` |
+
+Send the expected names as a JSON array in the `hotwords` field. Existing clients that use `prompt`, `context` or `initial_prompt` can send hints through those fields instead. Add `response_format=verbose_json` to request word timestamps.
+
+The server is local-only and has no authentication. See the [HTTP API reference](docs/http-api.md) for request fields, limits and using a local checkpoint.
+
+## Use it from Python
+
+You can skip the HTTP server in a Python application. Run this example from your activated virtual environment, with the recording in your current directory:
 
 ```python
 from mlx_audio.stt import load
-from cohere_context import generate, parse_hints
+from cohere_context import generate
 
 model = load("mlx-community/cohere-transcribe-2.0-nano-8bit")
-result = generate(model, "speech.wav",
-                  hints=parse_hints('["Vaelthar", "Kynesgrove"]'),
-                  language="en", transcript_mode="clean")
+
+result = generate(
+    model,
+    "speech.aiff",
+    hints=["Vaelthar", "Kynesgrove", "Dark Brotherhood"],
+    language="en",
+    transcript_mode="clean",
+)
+
 print(result.text)
 ```
 
-Use `hints=()` for ordinary upstream generation. Serialize calls sharing a model instance, as the server does.
+Load the model once and reuse it across recordings. Supply a different list of hints each time, or pass `hints=()` to use the original generation method. Serialize concurrent calls to the same model instance; the included HTTP server handles this for you.
 
-## Algorithm
+The package also exports `parse_hints` if you need to turn comma-separated text, JSON strings or free-form context into a vocabulary list.
 
-Four-beam cached decoding with a token-prefix trie, log-score shaping, initial-token likelihood gate and boundary-confirmed completion bonuses. Incomplete prefixes repay provisional credit. The adaptive profile front-loads credit for fragmented rare spellings while reducing short-name bias in dense vocabularies. A duration-based decoding cap and repeat detector fall back to greedy decoding using the already encoded audio. Encoder grouping and alignment caching are optional, process-local performance optimizations in the server.
+## Evaluation
 
-| Environment variable | Default |
-| --- | --- |
-| COHERE_CONTEXT_ENABLED | 1 (0 disables bias) |
-| COHERE_CONTEXT_PROFILE | auto (focused through 32 hints; crowded above; legacy for V2) |
-| COHERE_CONTEXT_BIAS | 16 |
-| COHERE_CONTEXT_START_GAP | 9 |
-| COHERE_CONTEXT_BEAMS | 4 |
-| COHERE_CONTEXT_OPT | 1 (server optimizations) |
-| COHERE_CONTEXT_EVAL_INTERVAL | adaptive |
+I wanted to know whether the decoder could improve spelling without introducing names that were never spoken, and whether the extra work would noticeably slow down short conversations.
 
-## Exploratory evaluation
+The original test consists of 54 synthetic English recordings generated using macOS voices and eight human speech controls from LibriSpeech. It includes 30 target-bearing clips, ordinary sentences and deliberately confusable words such as "ferry" when "Feris" is a hint. Each mode transcribed the same recordings using the original 8-bit Nano weights.
 
-Historical results from the original integration on a 2021 M1 Pro, 8-bit Nano; identical audio across compared modes. No fine-tuned weights.
-
-| Original 62 clips | Stock greedy | V2 | V3 |
+| Original 62 clips | Stock | V2 (legacy) | V3 (default) |
 | --- | ---: | ---: | ---: |
 | Target phrase recall | 2/30 (6.7%) | 19/30 (63.3%) | 27/30 (90%) |
-| WER | 6.108% | 2.792% | 1.047% |
-| Clips with incorrect hinted phrases | 0 | 0 | 0 |
-| Median inference latency | ~113 ms | 127.64 ms | 127.90 ms |
+| Word error rate | 6.11% | 2.79% | 1.05% |
+| Clips with incorrectly inserted hints | 0 | 0 | 0 |
+| Median inference time | ~113 ms | 127.64 ms | 127.90 ms |
 
-| 72-clip crowded vocabulary stress set (73 hints) | V2 | V3 |
+Target phrase recall measures how often a specified name or phrase spoken in a recording appears in the transcription. Word error rate (WER) counts substitutions, deletions and insertions relative to the number of words in the reference. Lower WER is better.
+
+I also tested a larger vocabulary of 73 hints on 72 additional synthetic recordings, including names with difficult spellings and sentences where none of the hints belonged.
+
+| Larger-vocabulary test | V2 (legacy) | V3 (default) |
 | --- | ---: | ---: |
-| Target phrase recall | 23/40 | 27/40 |
-| WER | 7.438% | 5.785% |
-| Clips with incorrect hinted phrases | 8 | 4 |
-| Median latency | 130.16 ms | 130.23 ms |
+| Target phrase recall | 23/40 (57.5%) | 27/40 (67.5%) |
+| Word error rate | 7.44% | 5.79% |
+| Clips with incorrectly inserted hints | 8 | 4 |
+| Median inference time | 130.16 ms | 130.23 ms |
 
-Combined 134 clips: V2 42/70 vs V3 54/70 targets; WER 4.920% vs 3.217%. Original set contains 54 synthetic utterances plus 8 LibriSpeech test controls; crowded set is synthetic. Both sets informed tuning, so neither is an independent final test. No general superiority or multilingual performance claim. Latency is warmed local inference, not network or recording time; results depend on hardware, voices, model versions and vocabulary. Full V3 performance on the 2B model and other backends is not established. The beam termination heuristic is approximate; heavy bias may introduce substitutions, and scripts without word boundaries are not validated.
+Across all 134 recordings, recall rose from 42/70 to 54/70 and WER fell from 4.92% to 3.22% between V2 and V3. WER on the eight human controls remained 0.463% in both modes.
 
-## Reproduce
+### What these results establish
+
+These are small, application-specific experiments. Both sets informed the development of the decoder, so neither is an independent final test. Most of the recordings use synthetic voices, and the human recordings serve as ordinary-speech controls rather than a test of real speakers pronouncing rare names.
+
+The larger-vocabulary test also shows that context can cause mistakes. Providing more hints, or increasing their influence, is not guaranteed to improve a transcription.
+
+The latency figures are for warmed local inference on a 2021 M1 Pro. They exclude the time spent recording speech and network transport. I have not established equivalent results for the 2B model, other hardware, multilingual speech or other inference backends.
+
+### Reproduce the tests
+
+The [benchmark cases](benchmarks/cases.json) are included as text. The runner uses macOS's built-in speech synthesis to regenerate all 126 synthetic recordings, then evaluates the stock, legacy and current decoders. Download Daniel, Samantha, Karen, Moira and Alex in System Settings if any voices are missing.
+
+From the repository directory, using the virtual environment from installation:
 
 ```sh
 python -m unittest discover -s tests -v
-python benchmarks/run.py --model mlx-community/cohere-transcribe-2.0-nano-8bit
+python benchmarks/run.py --human-controls
 ```
 
-The benchmark regenerates the 126 synthetic clips from text with macOS `say` (Daniel, Samantha, Karen, Moira, Alex; download missing voices in System Settings), plus eight optional public LibriSpeech controls with `--human-controls`. It does not distribute audio. Voice/OS versions can change pronunciations and results. Outputs are ignored by Git.
+Omit `--human-controls` to skip the eight LibriSpeech downloads. Use `--limit 2` for a quick smoke test, or `--model /path/to/model` to use a local checkpoint.
 
-## License and provenance
+Results are saved to `benchmarks/results.json`. Differences in macOS voices, model versions and hardware can affect the numbers.
 
-MIT for this software; upstream license notices in `licenses/`. Model weights are separately licensed by their authors. See [CohereLabs Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), [MLX checkpoint](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-8bit), [mlx-audio](https://github.com/Blaizzy/mlx-audio), and [LibriSpeech](https://www.openslr.org/12). Synthetic benchmark sentences are authored test cases; no game audio, extracted game transcripts, fine-tuned model, adapters, secrets or personal recordings are included.
+## How it works
+
+Speech recognition models predict text one piece at a time. These pieces are called tokens. Unusual names often span several tokens, and if the model discards the correct spelling early, it cannot recover it later.
+
+Cohere Context keeps four candidate transcriptions alive at once (beam search). It stores the supplied vocabulary in a prefix tree so it can recognise when a candidate has started spelling one of the names.
+
+A promising prefix gets extra score while it is being formed. If the decoder abandons the spelling, that provisional score is removed. Completing a phrase earns its reward only when a word boundary or the end of the transcription confirms the match. The first token must also be within a configurable score gap of the model's preferred token.
+
+The current decoder changes how much help it gives a spelling according to its length and the number of hints supplied. Long, fragmented names get more help early; with a crowded list, shorter names receive less bias to limit accidental substitutions. If the decoding runs into repetitive output or exhausts a duration-based token budget, it can fall back to ordinary greedy decoding without encoding the audio again.
+
+The decoder reuses the model's cached attention state and retains the upstream audio chunking and timestamp alignment. The server also includes optional optimisations for encoder evaluation and alignment caching.
+
+See [decoder.py](cohere_context/decoder.py) for the scoring and search implementation. Beam termination uses an approximate heuristic, so this is not an exact search for the highest-scoring transcription. Word boundary handling has not been validated for scripts without spaces.
+
+## Configuration
+
+The defaults are a starting point for English speech. If the model inserts names that weren't spoken, try reducing the bias:
+
+```sh
+COHERE_CONTEXT_BIAS=12 cohere-context-server --port 8094
+```
+
+If rare spellings are still missed, test a higher value against both ordinary speech and name-bearing clips. See the [configuration reference](docs/configuration.md) for beam count, score thresholds and switching between decoder profiles.
+
+## Contributing
+
+If you find a case where a hint helps or makes the transcription worse, open an issue with your model version, hardware, hint list, expected transcription and actual output. A shareable recording or instructions to recreate one are useful, but please don't upload private or unlicensed audio.
+
+I'm particularly interested in real-speaker tests, larger vocabularies and compatibility with other Cohere checkpoints.
+
+## License
+
+[MIT](LICENSE). Upstream notices are in [licenses/](licenses/). The model is downloaded separately and retains its original license. This is an independent project, unaffiliated with Cohere.
+
+The repository contains the contextual decoder and authored synthetic benchmark sentences. No Skyrim game recordings, extracted dialogue, or Skyrim-fine-tuned weights are distributed here.
+
+Model and runtime: [CohereLabs Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), [8-bit MLX conversion](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-8bit), [mlx-audio](https://github.com/Blaizzy/mlx-audio). Human speech controls: [LibriSpeech](https://www.openslr.org/12).
