@@ -19,6 +19,8 @@ MODEL = "cohere-transcribe-2.0-nano-8bit"
 LANGUAGES = set("ar de el en es fr it ja ko nl pl pt vi zh auto".split())
 FORMATS = {"json", "text", "verbose_json"}
 model = None
+server_preset = None
+server_counts = None
 _lock = threading.Lock()
 logger = logging.getLogger("uvicorn.error")
 # Set to 0 for a reproducible baseline or emergency rollback.
@@ -123,7 +125,7 @@ def infer_upload(data, suffix, language, mode, timestamps, hints=()):
                 waveform = None
         if waveform is not None:
             with _lock:
-                return generate(model, waveform, hints=hints, language=language,
+                return generate(model, waveform, hints=hints, preset=server_preset, training_counts=server_counts, language=language,
                                       transcript_mode=mode, word_timestamps=timestamps)
     with tempfile.TemporaryDirectory(prefix="cohere-stt-") as directory:
         path = Path(directory) / ("audio" + suffix)
@@ -159,14 +161,15 @@ app = FastAPI(lifespan=lifespan)
 def health():
     if model is None:
         raise HTTPException(503, "Loading")
-    return {"model": MODEL, "ready": True}
+    from .presets import get_preset
+    return {"model": MODEL, "ready": True, "preset": get_preset(server_preset).name}
 
 
 def infer(path, language, mode, timestamps, hints=()):
     from .decoder import generate
     # Keep the GPU serialized even if an HTTP client cancels.
     with _lock:
-        return generate(model, str(path), hints=hints, language=language, transcript_mode=mode,
+        return generate(model, str(path), hints=hints, preset=server_preset, training_counts=server_counts, language=language, transcript_mode=mode,
                               word_timestamps=timestamps)
 
 
@@ -225,13 +228,32 @@ def main():
     if OPTIMIZED:
         logger.info("Cohere grouped encoder evaluation: %s", configure_encoder())
         logger.info("Cohere alignment vocabulary cache: %s", configure_alignment())
-    global model
+    global model, server_preset, server_counts
     import argparse
     parser = argparse.ArgumentParser(description="Local contextual ASR server")
     parser.add_argument("--model", default="mlx-community/" + MODEL)
     parser.add_argument("--port", type=int, default=8094)
+    from .presets import PRESETS, configuration, get_preset, load_counts
+    parser.add_argument("--preset", choices=PRESETS, help="Named decoder configuration")
+    parser.add_argument("--list-presets", action="store_true", help="List presets and exit without loading weights")
+    parser.add_argument("--adapter", default=os.getenv("COHERE_CONTEXT_ADAPTER"), help="Local merged decoder projection safetensors")
+    parser.add_argument("--training-counts", default=os.getenv("COHERE_CONTEXT_TRAINING_COUNTS"), help="Local JSON term occurrence counts")
     args = parser.parse_args()
+    if args.list_presets:
+        for name, p in PRESETS.items():
+            print(f"{name:16} {p.description}")
+        return
+    try:
+        server_preset = get_preset(args.preset).name
+        server_counts = load_counts(args.training_counts)
+        configuration(server_preset, server_counts)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     model = load(args.model)
+    if args.adapter:
+        from .adapter import apply_adapter
+        apply_adapter(model, args.adapter)
+    logger.info("Cohere Context preset: %s; local adapter: %s", server_preset, bool(args.adapter))
     uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
 
 if __name__ == "__main__":

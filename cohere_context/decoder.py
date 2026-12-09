@@ -64,7 +64,11 @@ def boundary_ids(tokenizer,eos):
 
 class PhraseBias:
     """Potential shaping: unfinished prefixes refunded; terminal bonus requires a boundary."""
-    def __init__(self, tokenizer, hints, eos, strength=10., start_gap=9., profile="legacy"):
+    def __init__(self, tokenizer, hints, eos, strength=10., start_gap=9., profile="legacy", training_counts=None, precision=False, fusion=False, adaptive=False):
+        self.hints = tuple(hints)
+        self.precision = precision
+        self.fusion = fusion
+        self.known_terms = frozenset(k for k,v in (training_counts or {}).items() if v>0)
         self.edges = {}
         self.potential = {}
         self.terminal = {}
@@ -73,14 +77,16 @@ class PhraseBias:
         self.eos = eos
         self.profile = profile
         self.boundary = boundary_ids(tokenizer,eos)
-        for name in hints:
+        for name in self.hints:
+            frac = min(1.,math.log1p((training_counts or {}).get(name.casefold(),0))/math.log(33)) if adaptive else 0.
+            name_strength = 12 - 7*frac if adaptive else strength
             multi = len(name.split()) > 1
             for spelling in {name,name.lower(),name[:1].upper()+name[1:]}:
                 ids=tuple(tokenizer.encode(spelling,add_special_tokens=False).ids)
                 if not ids or len(ids)>24 or not (tokenizer.id_to_token(ids[0]) or "").startswith("▁"):
                     continue
                 n=len(ids)
-                phrase_strength=min(strength,10.) if multi else strength
+                phrase_strength=min(name_strength,10.) if multi else name_strength
                 ramp, exponent=.5,1.
                 if profile == "focused":
                     # More lookahead for paths that would otherwise be pruned early.
@@ -93,13 +99,17 @@ class PhraseBias:
                     # reserve stronger lookahead for highly fragmented spellings.
                     if not multi:
                         if n>=5:
-                            phrase_strength=strength+4+2*min(2,max(0,n-5))
+                            phrase_strength=name_strength+4+2*min(2,max(0,n-5))
                             ramp,exponent=.85,.5
                         else:
-                            phrase_strength=max(0.,strength-2)
+                            phrase_strength=max(0.,name_strength-2)
+                if adaptive and not multi and phrase_strength >= name_strength:
+                    phrase_strength = name_strength + (phrase_strength-name_strength)*(1-.65*frac)
                 for j, token in enumerate(ids):
                     p=ids[:j]; q=ids[:j+1]
                     reward=phrase_strength if j+1==n else phrase_strength*ramp*((j+1)/n)**exponent
+                    if adaptive and j+1!=n:
+                        reward=min(phrase_strength*.98,reward)
                     self.potential[q]=max(reward,self.potential.get(q,0.))
                     self.edges.setdefault(p,set()).add(token)
                 self.terminal[ids]=max(phrase_strength,self.terminal.get(ids,0.))
@@ -171,9 +181,9 @@ def decode_context(model, prompt, memory, valid, budget, bias, beams=4):
     if finished: return finished[0][1]
     return max(zip(rows,totals,states),key=lambda rs:(rs[1]-bias.unfinished(rs[2]))/max(1,len(rs[0])))[0]
 
-def context_profile(hints):
+def context_profile(hints, setting=None):
     """Select a request-local bias policy; no reference text or name exceptions."""
-    setting=os.getenv("COHERE_CONTEXT_PROFILE","auto").lower()
+    setting=setting or os.getenv("COHERE_CONTEXT_PROFILE","auto").lower()
     if setting in {"legacy","focused","crowded"}:
         return setting
     # 16/26 term benchmarks support focused; use crowded for larger lists.
@@ -212,15 +222,24 @@ def safe_decode_context(model,prompt,memory,valid,budget,bias,beams,duration):
     tokens=decode_context(model,prompt,memory,valid,safe_budget,bias,beams)
     if looks_repetitive(tokens) or (safe_budget<budget and len(tokens)>=safe_budget):
         return decode_greedy(model,prompt,memory,valid,budget)
+    if bias.precision:
+        from .precision import verify
+        return verify(model,prompt,memory,valid,safe_budget,tokens,bias.hints,
+                      known_terms=bias.known_terms,fusion=bias.fusion)
     return tokens
 
-def generate(model, audio, *, hints=(), **kwargs):
-    if not hints or os.getenv("COHERE_CONTEXT_ENABLED","1")!="1":
+def generate(model, audio, *, hints=(), preset=None, training_counts=None, **kwargs):
+    from .presets import configuration
+    p, enabled, strength, gap, profile, counts = configuration(preset, training_counts)
+    if not hints or not enabled:
         return model.generate(audio,**kwargs)
-    strength=float(os.getenv("COHERE_CONTEXT_BIAS","16"))
-    gap=float(os.getenv("COHERE_CONTEXT_START_GAP","9"))
+    # Span verification and the frequency calibration have only been tested in English.
+    if (p.precision or p.adaptive) and kwargs.get("language","en") != "en":
+        raise ValueError("Precision and adaptive presets require language='en'")
     beams=max(2,min(8,int(os.getenv("COHERE_CONTEXT_BEAMS","4"))))
-    bias=PhraseBias(model._tokenizer,hints,model.config.eos_token_id,strength,gap,context_profile(hints))
+    bias=PhraseBias(model._tokenizer,hints,model.config.eos_token_id,strength,gap,
+                    context_profile(hints,profile), training_counts=counts,
+                    precision=p.precision, fusion=p.fusion, adaptive=p.adaptive)
     if not bias.edges: return model.generate(audio,**kwargs)
     from .generation import generate_context
     return generate_context(model,audio,bias=bias,beams=beams,**kwargs)

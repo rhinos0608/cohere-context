@@ -13,7 +13,7 @@ Here's what happened when I tested a recording containing the name *Vaelthar*:
 
 Both transcriptions use the same 450M-parameter model. The second has a list of possible names to draw from when choosing a spelling. You can change that list for every request without training the model again.
 
-On my original 62-recording Skyrim test, correct recognition of target names and phrases went from **2/30 to 27/30 (6.7% to 90%)**, with median transcription time increasing from about 113 ms to 128 ms on an M1 Pro. See [the evaluation](#evaluation) for the test conditions and limitations.
+On my original 62-recording Skyrim test, correct recognition of target names and phrases went from **2/30 to 27/30 (6.7% to 90%)**, with median transcription time increasing from about 113 ms to 128 ms on an M1 Pro. See [the evaluation](#original-evaluation-historical) for the test conditions and limitations.
 
 ## Installation
 
@@ -28,6 +28,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[server]'
 ```
+
+To see the available decoder configurations, run `cohere-context-server --list-presets`.
 
 The first time you load the model, mlx-audio downloads the checkpoint from Hugging Face (roughly 565 MB for the weights). Subsequent runs can use the cached copy. Transcription takes place on your Mac; you don't need an API key.
 
@@ -122,7 +124,21 @@ Load the model once and reuse it across recordings. Supply a different list of h
 
 The package also exports `parse_hints` if you need to turn comma-separated text, JSON strings or free-form context into a vocabulary list.
 
-## Evaluation
+## December 2026 benchmark and presets
+
+The later matched evaluation used 356 unique recordings (200 new genuine Skyrim clips, 108 synthetic clips, 48 LibriSpeech test clips), 96 fixed hints, and 16 model/decoder configurations. AssemblyAI Universal 3.6 Pro with hints achieved the best absolute accuracy. The locally adapted checkpoint with the new precision verifier recovered 108/110 genuine Skyrim term occurrences while suppressing clearly unsupported contextual activations.
+
+| Configuration | Overall WER | Target hits / 164 | Strict false clips |
+| --- | ---: | ---: | ---: |
+| Stock Nano without hints | 5.656% | 76 | 0 |
+| Stock V3 +16 | 4.423% | 141 | 7 |
+| Adapted Nano, frequency-adaptive | 3.329% | 143 | 2 |
+| Adapted Nano, precision +8 | 3.468% | 142 | 2 |
+| AssemblyAI 3.6 Pro + hints | 2.491% | 159 | 1 |
+
+The adapted weights are not distributed. This public package keeps V3 +16 as its default for the stock model; use `--preset balanced` for lower bias, or `--preset precision` for the experimental contrastive span verifier. See [all seven presets and adapter loading](docs/configuration.md) and [the full final benchmark, limitations and lessons learned](docs/benchmark-2026-12-09.md).
+
+## Original evaluation (historical)
 
 I wanted to know whether the decoder could improve spelling without introducing names that were never spoken, and whether the extra work would noticeably slow down short conversations.
 
@@ -187,7 +203,15 @@ See [decoder.py](cohere_context/decoder.py) for the scoring and search implement
 
 ## Configuration
 
-The defaults are a starting point for English speech. If the model inserts names that weren't spoken, try reducing the bias:
+The easiest way to switch methods is by name:
+
+```sh
+cohere-context-server --list-presets
+cohere-context-server --preset balanced
+cohere-context-server --preset precision
+```
+
+For precise phonetic verification, install optional eSpeak-NG (`brew install espeak-ng`). The precision thresholds were calibrated on adapted English weights; stock results differ. You can still override the original reward:
 
 ```sh
 COHERE_CONTEXT_BIAS=12 cohere-context-server --port 8094

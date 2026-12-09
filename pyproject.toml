@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cohere-context"
-version = "0.1.0"
+version = "0.2.0"
 description = "Adaptive request-local contextual decoding for Cohere Transcribe 2 Nano on MLX"
 readme = "README.md"
 requires-python = ">=3.10"

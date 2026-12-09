@@ -16,3 +16,11 @@ dist/
 *.m4a
 benchmarks/audio/
 benchmarks/results.json
+
+# Private benchmark materials and training metadata
+*.aif
+*.zip
+*.jsonl
+benchmarks/private/
+benchmarks/local/
+training-counts.json

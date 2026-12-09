@@ -20,3 +20,5 @@ Keep context relevant to the current recording. Each hint field accepts up to 8,
 The server binds to localhost and has no authentication. If you need to access it from another machine, use an authenticated tunnel or reverse proxy. Only the transcription endpoint and health check are implemented; this is not a full OpenAI API replacement.
 
 To use an existing local model directory, start the server with `--model /path/to/model`. The supported HTTP model IDs still refer to Nano.
+
+Select the server-wide decoder with `--preset balanced` or another [named preset](configuration.md). The health response includes the active preset. Use `--list-presets` to list choices without loading the model. The optional adapter and training counts are local startup settings, not multipart request fields.

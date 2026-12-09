@@ -60,6 +60,8 @@ def main():
     configure_encoder()
     configure_alignment()
     model = load(args.model)
+    os.environ['COHERE_CONTEXT_PRESET'] = 'recall'
+    os.environ.pop('COHERE_CONTEXT_TRAINING_COUNTS', None)
     os.environ['COHERE_CONTEXT_ENABLED'] = '1'
     os.environ['COHERE_CONTEXT_BIAS'] = '16'
     os.environ['COHERE_CONTEXT_BEAMS'] = '4'
