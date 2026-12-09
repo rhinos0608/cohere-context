@@ -1,27 +1,39 @@
 # Decoder configuration
 
-Choose a named preset rather than manually combining thresholds. The public default remains the original stock-model V3 +16 configuration for backwards compatibility. The recommended preset depends on the weights and the cost of false activations.
+Use a named preset to choose how strongly the model favours hinted spellings. All presets use the original Nano weights unless you explicitly load an adapter or another compatible checkpoint.
 
 ```sh
 cohere-context-server --list-presets
 cohere-context-server --preset balanced --port 8094
 ```
 
-| Preset | Method | When to use |
+| Preset | What it does | When to try it |
 | --- | --- | --- |
-| `stock` | Upstream generation, no context | Baseline or rollback |
-| `legacy` | V2 +16 | Historical comparison |
-| `recall` | V3 +16 (default) | Stock model, rare-name recall |
-| `balanced` | V3 +8 | Lower bias, fast single-pass contextual search |
-| `precision` | V3 +8, span verification and fusion guard | Prioritize ordinary speech and prevent unsupported edits; especially useful with adapted weights |
-| `precision-high` | V3 +16, span verification and fusion guard | Experimental higher-bias comparison |
-| `adaptive` | Frequency-adaptive +12 to +5 | Experimental, requires real training counts |
+| `stock` | Original generation; ignores hints | Establish a baseline for your recordings |
+| `legacy` | V2 contextual search, bias 16 | Compare with the older decoder |
+| `recall` | V3 contextual search, bias 16 (default) | Recover more names with the original Nano |
+| `balanced` | V3, bias 8 | Reduce unwanted substitutions with little extra latency |
+| `precision` | V3, bias 8, followed by a check against an unhinted hypothesis | Reduce inappropriate contextual edits |
+| `precision-high` | V3, bias 16, with the same checks | Test whether stronger bias recovers more names |
+| `adaptive` | Base bias varies from 12 to 5 with training-term frequency | Experiment with an adapted checkpoint and its training counts |
 
-All presets use the original weights unless a local adapter or different model is explicitly supplied. Precision and adaptive modes were calibrated for English on the Skyrim adapter and do not automatically transfer to other checkpoints or languages. The precision verifier uses eSpeak-NG for phonetic similarity; install it with `brew install espeak-ng` for the tested behavior. If it is absent, the code falls back to character similarity; benchmark numbers may change.
+Bias is a reward in the decoder's log-score units. It does not represent a probability, confidence percentage or amount of training. A higher value makes a hinted spelling more competitive, even when the model initially prefers another word.
 
-## Local adapted checkpoint
+The original-weight default is `recall`, as in version 0.1.0. On the [356-recording benchmark](benchmark-2026-12-09.md), it recovered 141 of 164 listed term occurrences, versus 105 for `balanced`. It also produced seven clips with extra hinted terms, versus one for `balanced`. Those counts include inflection and spelling discrepancies as well as substitutions. Test both methods against speech containing expected names and speech where the names should not appear.
 
-The repository does **not** distribute Skyrim-trained weights or training metadata. If you have compatible, locally merged decoder projections and term occurrence counts:
+The precision and adaptive presets were developed using a private English Skyrim adapter. They may behave differently with other weights. The original-weight precision and adaptive benchmark results also used the adaptation training counts; running without those counts will not necessarily reproduce the results. When hints are present, these presets require `language=en`.
+
+Install eSpeak-NG for the phonetic similarity component of precision verification:
+
+```sh
+brew install espeak-ng
+```
+
+Without it, the verifier still uses spelling similarity and decoder log probabilities. Expect different results.
+
+## Use your own fine-tuned weights
+
+The repository does not distribute the Skyrim adapter or its training metadata. If you have compatible merged decoder projections and term counts, pass their paths at startup:
 
 ```sh
 cohere-context-server --preset precision \
@@ -30,11 +42,22 @@ cohere-context-server --preset precision \
   --training-counts /path/to/training-counts.json
 ```
 
-The loader accepts 24 merged dense attention matrices (self and encoder attention, q/k/v/o in decoder layers 1–3) in the Nano 8-bit MLX architecture. It quantizes them to match the existing projection shapes, validates the full set before changing model weights, and leaves encoder and other decoder weights untouched. This is not a generic LoRA adapter loader. A raw LoRA A/B checkpoint must be merged first. Do not load untrusted weights.
+The loader expects 24 dense attention projection matrices from decoder layers 1, 2 and 3: the query, key, value and output projections of both self-attention and encoder attention. It quantizes them to match the original 8-bit Nano projection shapes and validates all entries before replacing weights. The encoder and remaining decoder weights stay unchanged. Raw LoRA A/B weights need to be merged first. Only load weights from a trusted source.
 
-Training counts are a JSON object mapping a term to its count in adaptation training, such as `{"Example Name": 12, "Other Name": 0}`. Counts are case-insensitive. Precision treats positive counts as known terms and uses more permissive thresholds for unseen names. Without counts it treats every term as unseen. Adaptive requires counts and interpolates the score bonus on a logarithmic scale up to 32 occurrences. The absence of a count means unseen, not an instruction to suppress a name.
+Training counts are a JSON object mapping terms to their occurrence counts in adaptation training:
 
-## Python
+```json
+{
+  "Example Name": 12,
+  "Other Name": 0
+}
+```
+
+Precision treats terms with positive counts as familiar to the adapted model. For unfamiliar terms, it allows larger differences between the hinted and unhinted decoder scores because the model may not know the spelling. Without counts, precision treats every term as unfamiliar.
+
+Adaptive requires a counts object. It assigns unseen terms a base bias of 12 and terms with at least 32 training occurrences a base bias of 5, interpolating logarithmically in between. Spelling length and vocabulary size further modify the reward. Use actual counts rather than inventing them.
+
+## Use from Python
 
 ```python
 from mlx_audio.stt import load
@@ -45,29 +68,38 @@ model = load("mlx-community/cohere-transcribe-2.0-nano-8bit")
 # apply_adapter(model, "/path/to/merged-projections.safetensors")
 # counts = load_counts("/path/to/training-counts.json")
 
-result = generate(model, "speech.wav", hints=["Vaelthar", "Winterhold"],
-                  preset="balanced", language="en", transcript_mode="clean")
-# For adapted precision: preset="precision", training_counts=counts
+result = generate(
+    model,
+    "speech.wav",
+    hints=["Vaelthar", "Winterhold"],
+    preset="balanced",
+    language="en",
+    transcript_mode="clean",
+)
 print(result.text)
 ```
 
-The Python preset argument is request-local. The server selects a single preset at startup. Hints remain request-local. Serialize calls sharing one model; never replace weights during inference.
+For adapted precision, load the adapter and counts first, then pass `preset="precision"` and `training_counts=counts` to `generate`. Python callers can choose a preset per request. The HTTP server selects one preset at startup, but accepts a different hint list for each recording. Serialize calls sharing one model and never replace its weights during inference.
 
-## Environment overrides
+## Environment variables
 
-Explicit preset arguments win over `COHERE_CONTEXT_PRESET`. Existing bias/profile/beam environment variables still override the selected preset, except that the adaptive reward is fixed to the tested frequency rule and legacy search is incompatible with precision/adaptive. Unset old overrides when comparing named presets.
+An explicit preset argument takes precedence over `COHERE_CONTEXT_PRESET`. The bias, profile and beam environment variables can still override preset settings. Unset old overrides when comparing presets. Adaptive requires its fixed frequency rule, and legacy search cannot be combined with precision or adaptive verification.
 
-| Variable | Default | Effect |
+| Variable | Default | Purpose |
 | --- | --- | --- |
 | `COHERE_CONTEXT_PRESET` | `recall` | Named preset |
-| `COHERE_CONTEXT_ENABLED` | `1` | Set to 0 to disable context |
-| `COHERE_CONTEXT_PROFILE` | preset | auto (focused <=32 hints; crowded above), legacy, focused or crowded |
-| `COHERE_CONTEXT_BIAS` | preset | Base reward; nonnegative finite score units |
-| `COHERE_CONTEXT_START_GAP` | 9 | Maximum log-score gap for starting a hint |
-| `COHERE_CONTEXT_BEAMS` | 4 | Beam count bounded 2–8 |
-| `COHERE_CONTEXT_ADAPTER` | unset | Local merged adapter path (server) |
-| `COHERE_CONTEXT_TRAINING_COUNTS` | unset | Local counts JSON |
-| `COHERE_CONTEXT_OPT` | 1 | Optional server optimizations |
-| `COHERE_CONTEXT_EVAL_INTERVAL` | adaptive | Encoder grouping override |
+| `COHERE_CONTEXT_ENABLED` | `1` | Set to `0` to disable context |
+| `COHERE_CONTEXT_PROFILE` | Preset | `auto`, `focused`, `crowded` or `legacy`. Auto uses focused search for up to 32 unique hints and crowded search above that. |
+| `COHERE_CONTEXT_BIAS` | Preset | Nonnegative, finite base score reward |
+| `COHERE_CONTEXT_START_GAP` | `9` | Maximum log-score difference allowed when starting a hinted term |
+| `COHERE_CONTEXT_BEAMS` | `4` | Number of search candidates, bounded from 2 to 8 |
+| `COHERE_CONTEXT_ADAPTER` | Unset | Local merged adapter path for the server |
+| `COHERE_CONTEXT_TRAINING_COUNTS` | Unset | Local training counts JSON |
+| `COHERE_CONTEXT_OPT` | `1` | Optional server optimisations |
+| `COHERE_CONTEXT_EVAL_INTERVAL` | Automatic | Override encoder evaluation grouping |
 
-For example, `COHERE_CONTEXT_BIAS=12 cohere-context-server` retains the original override behavior. Use the [December benchmark](benchmark-2026-12-09.md) to understand the trade-offs rather than assuming a stronger reward is better.
+For example, set a lower reward without changing the default preset:
+
+```sh
+COHERE_CONTEXT_BIAS=12 cohere-context-server
+```

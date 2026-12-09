@@ -1,77 +1,217 @@
-# December 2026: fixed-corpus comparison and lessons
+# Speech recognition benchmark, 9 December 2026
 
-The first public release compared contextual search on 134 recordings (126 synthesized and 8 real human controls). Those clips helped develop the decoder, so they are development results, not independent test results. The later research used an optional privately trained Skyrim-specific Nano checkpoint, new in-world negatives, and a matched comparison with AssemblyAI Universal 3.6 Pro via OpenRouter. The standalone package now exposes the strongest local methods as named presets, independent of whether a checkpoint has been adapted.
+Cohere Context was built to recognise names in SkyrimNet. I want it to spell a character's name correctly when the application knows who is present, without turning unrelated speech into names. This report compares the original Nano checkpoint, a privately fine-tuned Skyrim checkpoint, and AssemblyAI Universal 3.6 Pro.
 
-## Final matched comparison
+## Test data
 
-356 unique clips, 24.58 minutes, 4,296 reference words and 164 exact target-term occurrences. Each of 16 configurations completed all 356 clips (5,696 successful transcriptions). Every hinted method received the same fixed 96-term vocabulary, not reference-specific hints. Audio was mono 16 kHz PCM WAV.
+The same 356 recordings were transcribed by all 16 configurations, for 5,696 successful transcriptions. The audio totals 24.58 minutes and the references contain 4,296 words and 164 exact occurrences of terms from the hint list.
 
-| Source | Clips | Purpose |
-|---|---:|---|
-| Genuine Skyrim, with target terms | 100 | In-domain recognition |
-| Genuine Skyrim, without target terms | 100 | Negative controls |
-| Synthetic, custom characters | 48 | Eight positive/negative pairs, three voices |
-| Synthetic, in-world terminology | 60 | Ten positive/negative pairs, three voices |
-| LibriSpeech test-clean | 48 | Real out-of-domain speech |
+| Source | Recordings | Purpose |
+| --- | ---: | --- |
+| Skyrim voice lines with listed terms | 100 | Recognise actual game vocabulary |
+| Skyrim voice lines without listed terms | 100 | Detect unwanted substitutions in ordinary game dialogue |
+| Synthetic custom-character speech | 48 | Eight positive/negative sentence pairs, three voices |
+| Synthetic in-world speech | 60 | Ten positive/negative sentence pairs, three voices |
+| LibriSpeech test-clean | 48 | Ordinary English read by real speakers |
 
-Game clips came from voice types held out from adapter training; previous evaluation files and selected subtitle strings were excluded. LibriSpeech test offsets 350, 750, 1150, 1550 (12 rows each) were distinct from the test offsets used during adapter selection. The base model's pretraining corpus cannot be independently audited. The synthetic voices are not a substitute for spontaneous player speech.
+The game recordings came from voice types excluded from fine-tuning. Previous evaluation files and subtitle strings used in the training selection were excluded. The LibriSpeech clips came from test offsets 350, 750, 1150 and 1550 (12 rows each), outside the offsets used to select the adapter. The original Nano's pretraining data cannot be independently audited.
 
-All WERs use normalized word edit distance (case and punctuation ignored; numbers not expanded). Recall counts exact target occurrences, including multiword phrases. Strict false clips contain any excess hinted term, including a repeated term; spelling and grammatical variants can count as false. Inspect actual errors before treating this metric as a count of hallucinations.
+All recordings were mono 16 kHz PCM WAV. Every hinted method received a fixed list of 96 terms, including distractors; the actual reference was never used to select hints for an individual clip. The list includes known Skyrim vocabulary and custom names. It is a deliberately crowded list, not a typical short list of characters in a scene.
 
-| Method | Base WER | Base hits/164 | Base false clips | Adapted WER | Adapted hits/164 | Adapted false clips |
-|---|---:|---:|---:|---:|---:|---:|
-| Greedy, no hints | 5.656% | 76 | 0 | 3.934% | 119 | 1 |
-| V3 +8 (balanced) | 4.795% | 105 | 1 | 3.678% | 143 | 11 |
-| V3 +16 (recall) | 4.423% | 141 | 7 | 5.074% | 153 | 35 |
-| Precision +8 | 4.865% | 103 | 0 | 3.468% | 142 | 2 |
-| Precision +16 | 4.609% | 124 | 2 | 3.980% | 145 | 3 |
-| Frequency-adaptive | 4.958% | 101 | 1 | 3.329% | 143 | 2 |
-| Confidence-gated second pass (research only) | 4.818% | 111 | 1 | 3.655% | 144 | 7 |
+The fine-tuned model uses the same 8-bit MLX encoder and a merged epoch-one update to 24 decoder attention projections in layers 1 to 3. The two checkpoint comparisons also use the same training-term counts for the precision and adaptive methods. In particular, the original-weight precision and adaptive results below use this private metadata; they are not measurements of those presets with no counts supplied.
 
-| Configuration | Overall WER | Overall hits/164 | Real Skyrim hits/110 | Custom hits/24 | Strict false clips | Median ms |
-|---|---:|---:|---:|---:|---:|---:|
-| Base V3 +16 | 4.423% | 141 | 103 | 14 | 7 | 79.9 |
-| Adapted greedy | 3.934% | 119 | 103 | 2 | 1 | 65.0 |
-| Adapted adaptive | 3.329% | 143 | 105 | 17 | 2 | 79.7 |
-| Adapted precision +8 | 3.468% | 142 | 108 | 13 | 2 | 112.0 |
-| AssemblyAI without hints | 4.143% | 101 | 87 | 5 | 0 | 802.5 |
-| AssemblyAI with hints | 2.491% | 159 | 110 | 21 | 1 | 789.5 |
+## How the scores work
 
-The cloud model wins absolute accuracy on this test; the adapted precision profile is a local latency/privacy/precision compromise, not a claim of universal superiority. General LibriSpeech WER was 3.388% for adapted precision +8, 3.523% for unhinted base, 3.930% for AssemblyAI with hints. Cloud requests cost US$0.2457571 for 712 successful transcriptions. In-flight credit rejections were retried at lower concurrency; the final comparison has complete matched coverage. Local latency includes shared encoder time allocated to each method; remote latency includes the network and service under concurrency. The selected profile was also replayed through the original proxy HTTP bridge: 356 successful requests, 351 exact matches to direct inference, identical aggregate metrics, 127.42 ms median / 270.18 ms p95.
+| Metric | Meaning |
+| --- | --- |
+| Word error rate (WER) | Word substitutions, deletions and insertions divided by the reference word count. Case and punctuation are ignored except for word-internal apostrophes; numbers are not expanded. |
+| Term recall | For each of the 96 terms, count matching occurrences in the reference and output. Credit at most the number present in the reference. Divide the total recovered by 164. |
+| Clips with extra hinted terms | Count a recording once if any listed term appears more often in the output than in the reference. The historical JSON calls this `false_clips`. |
+| Extra occurrences | Sum the number of excess occurrences across all terms and recordings (`excess` in the JSON). A term repeated three extra times contributes three. |
 
-[Full aggregate data](../benchmarks/reports/2026-12-09.json) includes all configurations and per-source results. The adjusted false counts additionally tolerate a small predefined list of spelling variants and inflections. Strict counts remain available.
+Matching is case-insensitive and uses word boundaries. A correct term with a different spelling can be counted as both missed and extra. For example, if `Kaidan` is a hint but the reference says `Caden`, the output `Kaidan` counts as an extra occurrence. The score alone cannot determine which spelling the speaker intended.
 
-## Standalone package port validation
+The extra-term count also includes terms in outputs from unhinted models, using the same 96-term list for scoring. A flag therefore does not prove that hints caused the error. To assess that, compare the hinted output with the corresponding unhinted output. Errors involving words outside the list are measured by WER but may never produce an extra-term flag.
 
-The extracted standalone implementation was replayed on all 356 final clips for six configurations (base recall, base precision +8, base adaptive, adapted balanced, adapted precision +8 and adapted adaptive). All 2,136 output strings matched the historical comparator exactly. The 21 unit tests, a small manifest-runner smoke test, and an actual standalone HTTP transcription and word-timestamp smoke test passed. This is an implementation regression check on the same corpus, not an additional independent evaluation.
+There were 202 recordings without an exact listed term in their reference. These include the 100 game negatives, 48 LibriSpeech clips and 54 synthetic negatives. Reporting their flags separately helps reveal unwanted bias in speech where no listed name belongs.
 
-## What we learned
+## Results
 
-- **Weight adaptation changes the optimal reward.** A base-model +16 reward can be too strong after fine-tuning; the adapted +16 beam produced 35 strict false clips, versus 11 at +8 and 2 with span verification. A good default for stock is not automatically good for a fine-tuned model.
-- **Name recall and precision are distinct.** Adaptive bias recovered 17/24 custom-name occurrences versus 13/24 for adapted precision +8, and had slightly lower overall WER. But its remaining errors included an ordinary "sure" becoming "Shor." The precision candidate instead retained a homophonic spelling and a singular/plural error. Its 108/110 real game target hits and no false flags on the 100 name-free game clips made it the local Skyrim deployment choice.
-- **A reference-spelling mismatch is not necessarily an unsupported entity.** The earlier 878-clip real corpus had five strict false-positive clips that were subtitle spelling variants, plus a Riften/Rifton distinction. Report strict metrics and adjudicate errors separately; never erase real grammatical or semantic errors to improve the numbers.
-- **Protect word boundaries.** A new in-world stress set exposed phrases such as "winter hold its grip" and "at dawn, guard..." fused into contextual names. A narrow contrastive fusion rule repaired four such examples across earlier regressions without changing previously correct names. It compares the unhinted and contextual hypotheses using the same encoder; decoder log probabilities are evidence, not independent acoustic likelihoods.
-- **Do not use a modern-world vocabulary veto.** It made the earlier artificial negative benchmark look better by changing plausible contextual names (e.g. Lucien to Lucian). For an application supplying known names, those spellings are often exactly the purpose of context. The guard was rejected as a deployment candidate and is not shipped.
-- **Frequency-adaptive bias is promising, but calibrated.** The tested configuration smoothly decreases reward for terms seen in adaptation training, from +12 to +5, including reduced fragmentation bonuses. It needs genuine training-term counts; inventing counts or passing a different checkpoint changes the experiment.
-- **Confidence-gated second passes are not automatically better.** They recover names but can lose ordinary speech precision, add latency, or alter other spans. The tested second-pass methodology is retained in the research comparison, not offered as a supported preset.
-- **Separate ambiguity from hallucination.** Homophones may be impossible to resolve from audio alone. Application knowledge (present characters, recently mentioned entities, active locations) is more useful than another pass over the same audio. Per-entity relevance, real speakers, noisy audio, and overlap remain future work.
+All counts are per configuration, using the full 356 recordings and 164 target occurrences. The following tables round WER to two decimal places and latency to one millisecond.
 
-The final set was used to select the local profile; it is not a second blind test after selection. No claims of statistical significance, multilingual performance, or generalization to spontaneous noisy conversation are made. No raw game audio, extracted subtitles, private evaluation manifests, adapter tensors or training counts are distributed. Users may evaluate their own licensed audio and locally trained merged projections.
+### Original Nano weights
 
-## Reproduction
+| Decoder | WER | Terms recovered | Clips with extra hinted terms | Of those, clips with no reference hints |
+| --- | ---: | ---: | ---: | ---: |
+| No hints | 5.66% | 76 | 0 | 0 |
+| V3, bias 8 (`balanced`) | 4.80% | 105 | 1 | 0 |
+| V3, bias 16 (`recall`) | 4.42% | 141 | 7 | 3 |
+| Precision, bias 8 | 4.87% | 103 | 0 | 0 |
+| Precision, bias 16 | 4.61% | 124 | 2 | 0 |
+| Frequency-adaptive | 4.96% | 101 | 1 | 0 |
+| Confidence-gated second pass | 4.82% | 111 | 1 | 0 |
 
-The original synthetic suite remains reproducible with `benchmarks/run.py`. The manifest runner `benchmarks/compare.py` evaluates the new public presets on a user-supplied JSON manifest with an identical audio file and hint list per request. It can optionally evaluate a local merged adapter separately. See [configuration](configuration.md). The historical final corpus is not included, so users should not expect to reproduce the exact historical numbers from the public synthetic data.
+### Fine-tuned Nano weights
 
-Manifest format (paths may be relative to the manifest):
+| Decoder | WER | Terms recovered | Clips with extra hinted terms | Of those, clips with no reference hints |
+| --- | ---: | ---: | ---: | ---: |
+| No hints | 3.93% | 119 | 1 | 0 |
+| V3, bias 8 (`balanced`) | 3.68% | 143 | 11 | 6 |
+| V3, bias 16 (`recall`) | 5.07% | 153 | 35 | 21 |
+| Precision, bias 8 | 3.47% | 142 | 2 | 0 |
+| Precision, bias 16 | 3.98% | 145 | 3 | 2 |
+| Frequency-adaptive | 3.33% | 143 | 2 | 1 |
+| Confidence-gated second pass | 3.66% | 144 | 7 | 1 |
+
+### Comparison with AssemblyAI
+
+| Model and decoder | WER | Game terms (of 110) | Custom terms (of 24) | All terms (of 164) | Clips with extra hinted terms | Median time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original Nano, no hints | 5.66% | 69 | 2 | 76 | 0 | 65 ms |
+| Original Nano, `recall` | 4.42% | 103 | 14 | 141 | 7 | 80 ms |
+| Fine-tuned Nano, no hints | 3.93% | 103 | 2 | 119 | 1 | 65 ms |
+| Fine-tuned Nano, `adaptive` | 3.33% | 105 | 17 | 143 | 2 | 80 ms |
+| Fine-tuned Nano, `precision` | 3.47% | 108 | 13 | 142 | 2 | 112 ms |
+| AssemblyAI, no hints | 4.14% | 87 | 5 | 101 | 0 | 803 ms |
+| AssemblyAI, with hints | 2.49% | 110 | 21 | 159 | 1 | 790 ms |
+
+The remaining 30 target occurrences are from synthetic in-world dialogue. AssemblyAI with hints recovered 28, original Nano with `recall` recovered 24, and fine-tuned Nano with `precision` recovered 21.
+
+On the 48 LibriSpeech recordings, WER was 3.52% for original Nano without hints, 3.39% for fine-tuned precision and 3.93% for AssemblyAI with hints. None of these three configurations had extra hinted terms on that subset.
+
+## What the extra-term flags meant
+
+These examples come from reviewing the saved reference and output text and comparing each result with the corresponding unhinted transcript. They are not a new blinded listening test.
+
+### Original Nano, default bias 16
+
+All seven flagged recordings are accounted for here. The excerpts omit unrelated words.
+
+| Reference | Hinted output | Unhinted output | Clips | Interpretation |
+| --- | --- | --- | ---: | --- |
+| Asgeir | Astrid | Astier | 1 | Wrong character name |
+| blade | blades | blade | 1 | Wrong inflection; the list contains Blades |
+| Shor's Crown | Shor, Shor, Shor | Shore's crown | 1 | Repetition and loss of the intended phrase |
+| Morvayn | Morvayne | Morvane | 1 | Same-sounding name, different spelling |
+| winter hold | Winterhold | winter hold | 2 | Ordinary words combined into a place name |
+| jarls | Jarl | Jarls | 1 | Singular instead of plural |
+
+Thus, seven flags do not mean seven fabricated characters. The name substitution, repeated Shor and two fused Winterhold instances are particularly disruptive. The spelling and inflection differences still count as errors in the strict metrics.
+
+### Fine-tuned Nano, leading candidates
+
+These are all flagged recordings for the two leading local candidates and AssemblyAI with hints.
+
+| Configuration | Reference | Output | Interpretation |
+| --- | --- | --- | --- |
+| `precision` | Morvayn | Morvayne | Spelling mismatch already present without hints |
+| `precision` | jarls | Jarl | Extra singular occurrence where a plural was spoken |
+| `adaptive` | Morvayn | Morvayne | Same mismatch as the unhinted model |
+| `adaptive` | sure | Shor | Ordinary speech replaced by a deity's name; unhinted output was correct |
+| AssemblyAI with hints | Morvayn | Morvayne | Spelling mismatch; unhinted AssemblyAI wrote Morvayn |
+
+The chosen fine-tuned precision profile has two strict flags but no obvious new, unrelated named entity in either excerpt. The plural error is real and the spelling could be important if both character names exist in the application. Zero flags on the 202 reference-negative clips does not establish that every word in those transcripts was correct.
+
+The historical aggregate report includes an adjusted flag count as well. It allows these reference variants for matching output terms: Boethia for Boethiah, Baalgruuf for Balgruuf, and the plural forms septims, jarls and draugrs for their singular forms. These are allowances in the extra-term counter only; WER and strict recall are unchanged. Under that convention, fine-tuned precision has one adjusted flag (Morvayne), and adaptive has two. It is not a separate measure of hallucination or meaning.
+
+### Missed names that the flag count cannot show
+
+A decoder can have no extra-term flags and still fail to recognise a name. Here are four examples from the synthetic custom-name recordings. Each row compares the same recording across the two fine-tuned presets and the cloud model with hints.
+
+| Intended name | Voice | Fine-tuned precision | Fine-tuned adaptive | AssemblyAI with hints |
+| --- | --- | --- | --- | --- |
+| Feris | Moira | Ferris | Feris | Feris |
+| Kaidan | Tessa | Caden | Kaidan | Kaidan |
+| Vaelthar | Moira | Veelthr | Veelthr | Vaelthar |
+| Aniya | Tessa | Anya | Aniya | Anya |
+
+For SkyrimNet, Ferris instead of Feris may stop the application from matching the character's name, even though the speech sounds similar. Such a miss counts against recall and WER but does not produce an extra-term flag unless the alternate spelling is also in the hint list. The examples explain some of the advantage of the adaptive method on custom names and why the precision preset is not universally preferable.
+
+### Excessive bias
+
+At bias 16, fine-tuned Nano recovered 153 terms, 11 more than precision at bias 8. However, it flagged 35 recordings, including 21 where the reference contained no listed term. Some examples are clear failures: `a healer` became `Aela`, `bridge` became `Brynjolf`, and `Winterhold` became `Windhelm Dawnguard`. Others involved repeated names, such as `Kaidan` replacing part of `standing stones` later in the same sentence.
+
+The strict count includes those repetitions and ambiguous spellings. It should not be relabelled as 35 hallucinations. Nevertheless, several of these changes would give a conversational agent the wrong idea of what happened.
+
+## Choosing a decoder
+
+For the original model, V3 at bias 16 remains the default. It recovered 141 of 164 terms in the full test, versus 105 at bias 8. If the application cannot tolerate an unexpected character name, try bias 8 and test the missed names as well as the mistakes it prevents.
+
+Fine-tuning changes that balance. With the adapted model, bias 16 increased exact term recall but also worsened WER. Frequency-adaptive bias had the lowest local WER and recognised 17 of 24 custom-name occurrences. I chose precision at bias 8 for the Skyrim deployment because it recognised more actual game terms (108 versus 105) and did not turn `sure` into `Shor` in this test. That choice trades some custom-name recognition for fewer meaning-changing substitutions. It is specific to this adapter and application.
+
+AssemblyAI with hints had the lowest overall WER and highest exact recall, especially for custom names. Local Nano has no per-transcription API charge and had a shorter median inference time on the test Mac.
+
+## What changed during development
+
+The original V3 method keeps a temporary score bonus for unfinished spellings. Once the model is fine-tuned on game vocabulary, a strong contextual reward can reinforce a name even in unrelated speech. The later precision verifier compares the contextual hypothesis with an unhinted greedy hypothesis using the same encoder output. It uses the unmodified decoder's token log probabilities and lexical and phonetic similarity; these scores are not independent acoustic measurements.
+
+The fusion check rejects some strongly disfavoured combinations of separate words into a hinted term. Earlier tests included `winter hold` and `dawn, guard` being combined into names. Four such examples were corrected in a replay of eligible cases without changing the genuine Winterhold example in that replay. The thresholds were chosen using observed errors, so this was a development check.
+
+A rejected experiment used modern-world vocabulary as a reason to favour the original model. It reduced strict flags on an artificial negative set but also changed plausible character spellings, such as Lucien to Lucian. Modern vocabulary does not determine whether a named character was mentioned. That guard is not part of this package.
+
+Frequency-adaptive bias uses the number of training occurrences of each term to interpolate the base reward from 12 for unseen terms to 5 for terms with at least 32 occurrences, on a logarithmic scale. Fragmentation and vocabulary size modify that reward. Confidence-gated second-pass retrieval also recovered some names but produced more extra-term clips and is included only as a research comparison.
+
+Earlier experiments on 878 game recordings also showed why flags need review: differences such as Boethia/Boethiah and Baalgruuf/Balgruuf counted as extra terms even when the intended entity was plausible. Homophones remain difficult to resolve from the recording alone. A short list of names relevant to the current scene may be more useful than a large list of every possible character; that comparison has not yet been measured here.
+
+## Earlier benchmarks
+
+The first release used 54 synthetic recordings and eight LibriSpeech controls. A second set added 72 synthetic recordings and a 73-term vocabulary. Both sets informed decoder development, so neither is an independent test of the selected decoder.
+
+| Original 62 recordings | Original Nano | V2 | V3 |
+| --- | ---: | ---: | ---: |
+| Terms recovered (of 30) | 2 | 19 | 27 |
+| WER | 6.11% | 2.79% | 1.05% |
+| Clips with extra hinted terms | 0 | 0 | 0 |
+| Median time | ~113 ms | 128 ms | 128 ms |
+
+| Additional 72 recordings | V2 | V3 |
+| --- | ---: | ---: |
+| Terms recovered (of 40) | 23 | 27 |
+| WER | 7.44% | 5.79% |
+| Clips with extra hinted terms | 8 | 4 |
+| Median time | 130 ms | 130 ms |
+
+Across both sets, recall rose from 42/70 to 54/70 and WER fell from 4.92% to 3.22% between V2 and V3. WER on the eight human controls was 0.463% in both modes. Those earlier runners used a clip-level check for terms absent from the reference rather than the later occurrence-based count, so their flags do not measure extra repetitions in the same way.
+
+## Runtime and verification
+
+Local timings were measured on a 2021 M1 Pro using warmed 8-bit MLX inference. The benchmark shared encoder work across decoding methods and assigned the encoder time to each method. Cloud timings include request and network time, with concurrent requests. These are different timing boundaries and should not be treated as a universal speed ratio.
+
+The 712 successful AssemblyAI transcriptions through OpenRouter cost US$0.2457571. Initial requests rejected due to in-flight credit reservations were retried at lower concurrency. All 356 recordings have both cloud outputs in the final comparison.
+
+The selected fine-tuned precision profile was replayed through the original MultiProxy HTTP bridge. All 356 requests succeeded, with median latency 127 ms and p95 latency 270 ms. There were 351 exact transcript matches to direct inference; the five differences did not change the aggregate scores.
+
+The standalone package was then checked against the same corpus in six configurations: original recall, precision at bias 8 and adaptive, plus fine-tuned balanced, precision and adaptive. All 2,136 output strings matched their previous direct-inference results. The 21 unit tests, manifest-runner smoke test, HTTP transcription and timestamp tests passed. This checks that the standalone port preserved behaviour; it is not another independent accuracy test.
+
+## Limits
+
+The final corpus excluded known fine-tuning and earlier evaluation data as described above, but it was also used to select the deployed configuration. There is no further blind test after selection. Acted game lines, synthesized voices and clean audiobook readings do not reproduce spontaneous player speech, combat noise or overlapping voices. The test also does not establish multilingual performance, results for larger Cohere checkpoints or statistical significance of small differences.
+
+[Aggregate results](../benchmarks/reports/2026-12-09.json) contain the stored metrics at their original precision and the per-source breakdown. The private game audio, reference corpus, individual outputs, fine-tuned weights and counts are not distributed.
+
+## Reproduce the tests
+
+The original synthetic suite can be regenerated:
+
+```sh
+python benchmarks/run.py --human-controls
+```
+
+The newer manifest runner compares the public presets on your own recordings. Each entry supplies the audio file, reference and hint list. Paths can be relative to the manifest:
 
 ```json
 [
-  {"id":"example-1","audio":"speech.wav","ref":"Meet me at Winterhold.",
-   "hints":["Winterhold","Dawnguard"],"group":"positive"}
+  {
+    "id": "example-1",
+    "audio": "speech.wav",
+    "ref": "Meet me at Winterhold.",
+    "hints": ["Winterhold", "Dawnguard"],
+    "group": "positive"
+  }
 ]
 ```
 
-Run with the base checkpoint, or add a compatible adapter and real counts:
+Run the original checkpoint comparison, or add compatible local merged weights and training counts:
 
 ```sh
 python benchmarks/compare.py --manifest ~/private-asr/manifest.json \
@@ -82,4 +222,4 @@ python benchmarks/compare.py --manifest ~/private-asr/manifest.json \
   --training-counts /path/to/counts.json --presets stock balanced recall precision adaptive
 ```
 
-The runner uses exactly the supplied audio and hint lists, checks hashes when supplied, and reports strict occurrence metrics and warmed local latency. It intentionally does not call cloud APIs. Its metrics use Unicode word tokenization, so non-ASCII references may differ from the historical report's English normalization. Keep output files private: they contain references and individual hypotheses.
+Use [the configuration guide](configuration.md) for adapter requirements. The runner checks supplied SHA-256 hashes and reports occurrence-based metrics and warmed local latency. It uses Unicode word tokenization, which can differ from the historical English normalization for non-ASCII references. It does not call cloud APIs. Its output contains the individual references and transcripts; store it outside public Git repositories.

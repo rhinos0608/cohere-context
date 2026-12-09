@@ -1,24 +1,52 @@
 # HTTP API
 
-The server accepts multipart requests at `http://127.0.0.1:8094/v1/audio/transcriptions`, using the same basic request format as OpenAI's transcription endpoint. Set your application's base URL to `http://127.0.0.1:8094/v1` and its model to `cohere-transcribe-2.0-nano-8bit` if it supports a custom transcription provider.
+Cohere Context accepts multipart audio uploads at `POST /v1/audio/transcriptions`. For clients supporting an OpenAI-compatible transcription provider, use:
 
-Use `hotwords` to supply a JSON array of expected terms. The server also accepts `prompt`, `context` and `initial_prompt` for applications that already send context through those fields. They are interpreted as vocabulary hints, not instructions. Plain text is supported, but a JSON list is more reliable.
+| Setting | Value |
+| --- | --- |
+| Base URL | `http://127.0.0.1:8094/v1` |
+| Model | `cohere-transcribe-2.0-nano-8bit` |
 
-| Field | Purpose |
+Start the server with the desired [decoder preset](configuration.md). For example:
+
+```sh
+cohere-context-server --preset balanced --port 8094
+```
+
+Check readiness:
+
+```sh
+curl http://127.0.0.1:8094/health
+```
+
+The response includes the model ID, `ready` and the active preset.
+
+## Transcribe audio
+
+```sh
+curl http://127.0.0.1:8094/v1/audio/transcriptions \
+  -F file=@speech.wav \
+  -F 'hotwords=["Vaelthar","Winterhold"]'
+```
+
+| Multipart field | Purpose |
 | --- | --- |
 | `file` | Audio upload, up to 25 MiB (required) |
 | `model` | Optional model ID; defaults to Nano |
-| `hotwords` | JSON array of names or phrases, up to 96 unique hints across all hint fields |
-| `language` | Language code, e.g. `en` (default), or `auto` |
+| `hotwords` | JSON array of names or phrases |
+| `prompt`, `context`, `initial_prompt` | Alternative hint fields for compatible clients |
+| `language` | Language code, such as `en` (default), or `auto` |
 | `transcript_mode` | `clean` (default) or `verbatim` |
 | `response_format` | `json` (default), `text` or `verbose_json` |
 
-For word-level timestamps, add `-F response_format=verbose_json` to the example request. The response includes the transcription, segments and a list of words with their timing when the checkpoint supports alignment.
+Use `hotwords` as a JSON array when possible. The parser accepts plain text too, but may drop or shorten phrases extracted from prose. These fields provide vocabulary; the server does not follow instructions written in them. It accepts up to 96 unique hints across all fields, truncates each field at 8,192 characters and accepts phrases of up to five words.
 
-Keep context relevant to the current recording. Each hint field accepts up to 8,192 characters, and phrases of up to five words. The parser may drop or shorten some entries, especially when given prose.
+For word-level timestamps, add `-F response_format=verbose_json` to the request. The response includes the transcript, segments and word timings when the checkpoint supports alignment. For ordinary JSON, the response contains a `text` field.
 
-The server binds to localhost and has no authentication. If you need to access it from another machine, use an authenticated tunnel or reverse proxy. Only the transcription endpoint and health check are implemented; this is not a full OpenAI API replacement.
+Precision and adaptive presets accept only English when hints are supplied. Other supported language codes may be used with the original contextual methods, but their recognition accuracy has not been established by this project's benchmarks.
 
-To use an existing local model directory, start the server with `--model /path/to/model`. The supported HTTP model IDs still refer to Nano.
+## Server configuration
 
-Select the server-wide decoder with `--preset balanced` or another [named preset](configuration.md). The health response includes the active preset. Use `--list-presets` to list choices without loading the model. The optional adapter and training counts are local startup settings, not multipart request fields.
+Use `--list-presets` to show the available presets without loading weights. To use an existing local checkpoint, pass `--model /path/to/model`. The accepted HTTP model IDs still refer to Nano. The optional adapter and training counts are startup settings, not multipart fields.
+
+The server binds to localhost and has no authentication. To expose it to another machine, use an authenticated tunnel or reverse proxy. It implements the transcription endpoint and health check, not the full OpenAI API.
