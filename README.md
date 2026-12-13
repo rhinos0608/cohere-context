@@ -124,7 +124,7 @@ Load the model once and reuse it. Pass a different list of hints on each call, o
 
 **Expanded frozen evaluation (13 December 2026):** a newer PC/CUDA benchmark transcribed **4,417 clips** with each Nano checkpoint. On its **2,559-clip fresh subset**, raw no-hint greedy Nano WER improved from **5.195% stock to 4.366% fine-tuned**, and name recall rose from **65.41% to 76.34%**. However, **custom-name recall fell from 33.06% to 27.27%**, and the scorer flagged more false name insertions (4 versus 20). These results are from the larger raw checkpoint evaluation, **not** the 356-clip contextual decoder test below; do not compare their WERs as identical protocols.
 
-Read the [13 December frozen benchmark and subgroup results](docs/benchmark-2026-12-13-frozen.md) and [training data provenance and exclusions](docs/datasets.md). The separate [Cohere Context 2B project](https://github.com/rhinos0608/cohere-context-2b) covers the later V7/V8 runs and selected production MLX checkpoint.
+Read the [13 December frozen benchmark and subgroup results](docs/benchmark-2026-12-13-frozen.md) and [training data provenance and exclusions](docs/datasets.md). The later V7/V8 runs and selected 2B production MLX checkpoint are documented in a separate, private research repository; its model weights and training data are not publicly released.
 
 The December 2026 test uses 356 recordings: 200 previously unused Skyrim voice lines, 108 synthetic recordings and 48 LibriSpeech test recordings. All hinted configurations received the same list of 96 terms, regardless of which terms were spoken. Each configuration transcribed every clip.
 
