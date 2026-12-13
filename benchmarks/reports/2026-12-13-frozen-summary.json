@@ -46,5 +46,24 @@
       0.0431
     ]
   },
-  "note": "Subgroup pairs are [original_nano,fine_tuned_nano]. Stress groups are outside fresh_all. Rounded reporting precision; authoritative exact values remain in private frozen benchmark output. Not comparable to earlier 356-clip hinted MLX benchmark."
+  "note": "Subgroup pairs are [original_nano,fine_tuned_nano]. Stress groups are outside fresh_all. Rounded reporting precision; authoritative exact values remain in private frozen benchmark output. Not comparable to earlier 356-clip hinted MLX benchmark.",
+  "fresh_composition": {
+    "total_clips": 2559,
+    "original_skyrim_dlc_clips": 1408,
+    "recorded_mod_dialogue_clips": 751,
+    "librispeech_clips": 400,
+    "reverb_synthetic_clips": 0,
+    "distinct_training_held_out_vanilla_voice_type_labels": 12,
+    "all_12_vanilla_labels_present_in_earlier_validation": true,
+    "verified_fresh_librispeech_reader_ids_disjoint_from_local_train_and_validation": 10,
+    "groups": {
+      "fresh_vanilla_seen_voice": 650,
+      "fresh_vanilla_unseen_voice": 749,
+      "fresh_vanilla_rare_terms": 9,
+      "fresh_mod_original": 560,
+      "fresh_mod_custom_names": 191,
+      "fresh_librispeech_clean": 400
+    },
+    "note": "No human-actor disjointness established for game/mod voices; base-model pretraining unknown. Nano hinted decoding not evaluated on this 2559-clips suite."
+  }
 }

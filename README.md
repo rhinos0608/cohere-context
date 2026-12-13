@@ -134,7 +134,23 @@ The main comparison uses **2,559 fresh recordings from a frozen 4,417-clip bench
 
 The Nano fine-tune reduced overall WER by **0.829 percentage points**, but its custom-name recall fell, from 33.06% to 27.27%. Its flagged extra-name counts also rose from 4 to 20. A model can improve on ordinary sentences while becoming less reliable at unfamiliar names. That's why the contextual decoder matters.
 
-The frozen benchmark covers unseen voices, modded dialogue, custom names and 400 fresh LibriSpeech clips, with additional diagnostic and noise/echo recordings outside the 2,559-clip primary subset. On **the same 400 fresh LibriSpeech clips**, original and fine-tuned Nano scored 2.403% and 2.269% WER, respectively. The independent 120-clip noise and 120-clip echo stress groups also improved after fine-tuning; those groups are **not mixed into the 2,559-clip aggregate**.
+### Which voices are actually in the benchmark?
+
+| Fresh subgroup | Clips | Recorded voice coverage |
+| --- | ---: | --- |
+| Original Skyrim/DLC, trained voice types | 650 | 79 game voice-type labels |
+| Original Skyrim/DLC, held-out training voice types | 749 | 12 game voice-type labels |
+| Original Skyrim/DLC, rare terms | 9 | 5 previously trained game voice types |
+| Original voiced-mod dialogue | 560 | 8 mod voice labels |
+| Originally recorded mod dialogue, custom names | 191 | 6 of those 8 mod voice labels |
+| LibriSpeech clean human speech | 400 | **10 reader IDs absent from both local training and validation** |
+| **Fresh total** | **2,559** | **1,408 original game + 751 voiced mod + 400 LibriSpeech clips** |
+
+**No Reverb-generated audio is included in the fresh 2,559-clip benchmark.** The wider 4,417-clip suite also contains 318 original-game validation clips, **820 Reverb-voiced SkyrimNet validation clips**, 96 LibriSpeech validation clips, 384 generated name/control diagnostic clips, and 240 augmented noise/echo clips. Those categories are **not** mixed into the primary fresh WER.
+
+The **749 Skyrim clips in the “unseen voice” group are *voice-type* heldouts, not 749 new actors**: the 12 voice labels were absent from local Skyrim fine-tuning but present in older held-out validation, and game voice folders do not uniquely identify performers. The eight mod voice labels cannot be certified actor-disjoint because corresponding characters also supplied cloned-voice training data. The 400 LibriSpeech clips from ten **different human reader IDs** provide the clearest verified speaker-disjoint local holdout; original *base-model* pretraining overlap remains unknown.
+
+On the **same 400 LibriSpeech fresh clips**, original Nano and fine-tuned Nano scored 2.403% and 2.269% WER. Separately, on the **same full 2,559 clips**, Scribe V3 with a fixed 96-keyterm roster improved from **3.620% WER without hints to 2.848% with hints** (name recall **81.04% → 95.44%**). That Scribe comparison uses the frozen Windows benchmark, **not** Nano's independent 356-clip MLX hint test below. Nano was **not** benchmarked with hints across all 2,559 clips, so those figures cannot establish a matched Nano-versus-Scribe contextual-decoder ranking. Scribe's own hints mildly worsened its WER on the 400 LibriSpeech clips (**2.134% → 2.209%**), despite major gains on the name-heavy mod clips.
 
 ### What contextual hints change
 
