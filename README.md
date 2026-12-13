@@ -156,6 +156,16 @@ More aggressive bias helped original Nano recover 65 more names (`recall` versus
 
 [Full 2,559-clip analysis and subgroup results](docs/benchmark-2026-12-13-frozen.md) · [356-clip decoder evaluation, examples and method](docs/benchmark-2026-12-09.md) · [Data provenance](docs/datasets.md) · [Frozen summary JSON](benchmarks/reports/2026-12-13-frozen-summary.json)
 
+## How the Nano fine-tune was trained
+
+The privately adapted Nano checkpoint used **7,370 training clips**: 6,170 original Skyrim voice lines (4,974 name-bearing and 1,196 ordinary dialogue) and 1,200 LibriSpeech general-English examples. A separate **414-clip validation** set (318 Skyrim, 96 LibriSpeech) was reserved. The aim was to learn established Skyrim vocabulary in the weights while leaving *unseen* character names to the contextual decoder.
+
+The recipe was deliberately small: **rank-16 / alpha-32 LoRA** on **24 attention projections** (self-attention and encoder-attention Q/K/V/O in decoder layers 1–3). The acoustic encoder and remaining model weights stayed frozen. Training used BF16, AdamW with a **1×10⁻⁴ peak learning rate**, 20-step warm-up followed by cosine decay, an effective batch of **16** (physical batch 2 × eight gradient accumulations), and light gain/noise augmentation. Two epochs were attempted.
+
+The checkpoint-selection guard mattered. On a fixed **96-clip Skyrim + 48-clip LibriSpeech validation subset** (not the later 2,559-clip frozen benchmark), Skyrim WER improved from **5.34%** at baseline to **3.87%** after epoch 1 and **3.72%** after epoch 2. But **LibriSpeech WER rose from 1.48% to 1.65% and then 14.76%**, respectively. We therefore **kept epoch 1 (step 461)** and rejected the second epoch. The benchmark results above describe the selected fine-tune, not the rejected checkpoint.
+
+The subsequent 2B series reused the real-game speech data, tested larger/expanded decoder adapters, added tagged Reverb-cloned audio from actual SkyrimNet playthrough conversations, and eventually moved to V7's rare-name-aware two-epoch recipe. Details of those *separate* training generations are in the private 2B project. We do not release the original game recordings, cloned voices, private labels or checkpoints.
+
 ## Test your own recordings
 
 The original benchmark contains 126 synthetic cases and optionally downloads eight LibriSpeech controls. From the activated virtual environment:
@@ -189,6 +199,6 @@ Tests with real speakers, other languages and larger vocabularies are especially
 
 [MIT](LICENSE). Upstream notices are in [licenses/](licenses/). Model weights are downloaded separately under their original license. This is an independent project, unaffiliated with Cohere.
 
-The repository contains the decoder, authored synthetic benchmark sentences and aggregate results. It does not distribute Skyrim game recordings, extracted dialogue corpora, fine-tuned weights or training metadata.
+The repository contains decoder code, authored synthetic benchmark sentences, aggregate training recipes and benchmark results. It does not distribute Skyrim game recordings, extracted dialogue corpora, fine-tuned weights, private term-frequency counts, speaker mappings or per-example training metadata.
 
 Model and runtime: [CohereLabs Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), [8-bit MLX conversion](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-8bit), [mlx-audio](https://github.com/Blaizzy/mlx-audio). Human speech controls: [LibriSpeech](https://www.openslr.org/12).
