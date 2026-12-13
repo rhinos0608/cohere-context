@@ -8,7 +8,7 @@ I built this for SkyrimNet, where characters and places have names that speech r
 | --- | --- |
 | I would rather not challenge Viltha again. | I would rather not challenge Vaelthar again. |
 
-Hints can also introduce mistakes. On a recent test of 356 recordings, the original Nano recovered 76 of 164 expected term occurrences without hints and 141 with hints, at the default bias strength. Seven recordings had extra occurrences of hinted terms, ranging from spelling differences to real substitutions. See [benchmark results](#benchmark-results) for examples.
+Hints are suggestions, not guaranteed words. They can recover a name that the checkpoint would otherwise miss, but they can also introduce substitutions. The [benchmark results](#benchmark-results) below measure both the checkpoints and the effect of contextual decoding.
 
 ## Quick start
 
@@ -122,40 +122,27 @@ Load the model once and reuse it. Pass a different list of hints on each call, o
 
 ## Benchmark results
 
-**Expanded frozen evaluation (13 December 2026):** a newer PC/CUDA benchmark transcribed **4,417 clips** with each Nano checkpoint. On its **2,559-clip fresh subset**, raw no-hint greedy Nano WER improved from **5.195% stock to 4.366% fine-tuned**, and name recall rose from **65.41% to 76.34%**. However, **custom-name recall fell from 33.06% to 27.27%**, and the scorer flagged more false name insertions (4 versus 20). These results are from the larger raw checkpoint evaluation, **not** the 356-clip contextual decoder test below; do not compare their WERs as identical protocols.
+The main comparison uses **2,559 fresh recordings from a frozen 4,417-clip benchmark** run on Windows/CUDA on 13 December 2026. Every checkpoint below received the **same audio and references**, used the **same scoring rules**, and was decoded **without contextual hints**. These results measure the checkpoints themselves, not the decoder presets in this repository.
 
-Read the [13 December frozen benchmark and subgroup results](docs/benchmark-2026-12-13-frozen.md) and [training data provenance and exclusions](docs/datasets.md). The later V7/V8 runs and selected 2B production MLX checkpoint are documented in a separate, private research repository; its model weights and training data are not publicly released.
+| Checkpoint | Word error rate | Name recall | Custom-name recall |
+| --- | ---: | ---: | ---: |
+| Original Nano | 5.195% | 65.41% | **33.06%** |
+| Fine-tuned Nano | **4.366%** | **76.34%** | 27.27% |
+| Original Cohere 2B | 4.409% | 72.07% | 37.19% |
+| Fine-tuned 2B V7 | 3.370% | 85.89% | 63.64% |
+| Scribe V3 (API, no hints) | 3.620% | 81.04% | 44.63% |
 
-The December 2026 test uses 356 recordings: 200 previously unused Skyrim voice lines, 108 synthetic recordings and 48 LibriSpeech test recordings. All hinted configurations received the same list of 96 terms, regardless of which terms were spoken. Each configuration transcribed every clip.
+The Nano fine-tune reduced overall WER by **0.829 percentage points**, but its custom-name recall fell, from 33.06% to 27.27%. Its flagged extra-name counts also rose from 4 to 20. A model can improve on ordinary sentences while becoming less reliable at unfamiliar names. That's why the contextual decoder matters.
 
-| Model and decoder | Word error rate | Terms recovered (of 164) | Clips with extra hinted terms (of 356) | Median time |
-| --- | ---: | ---: | ---: | ---: |
-| Original Nano, no hints | 5.66% | 76 | 0 | 65 ms |
-| Original Nano, `recall` | 4.42% | 141 | 7 | 80 ms |
-| Original Nano, `balanced` | 4.80% | 105 | 1 | 80 ms |
-| Fine-tuned Nano, `adaptive` | 3.33% | 143 | 2 | 80 ms |
-| Fine-tuned Nano, `precision` | 3.47% | 142 | 2 | 112 ms |
-| AssemblyAI Universal 3.6 Pro, no hints | 4.14% | 101 | 0 | 803 ms |
-| AssemblyAI Universal 3.6 Pro, with hints | 2.49% | 159 | 1 | 790 ms |
+The frozen benchmark covers unseen voices, modded dialogue, custom names and 400 fresh LibriSpeech clips, with additional diagnostic and noise/echo recordings outside the 2,559-clip primary subset. On **the same 400 fresh LibriSpeech clips**, original and fine-tuned Nano scored 2.403% and 2.269% WER, respectively. The independent 120-clip noise and 120-clip echo stress groups also improved after fine-tuning; those groups are **not mixed into the 2,559-clip aggregate**.
 
-Word error rate (WER) is the number of word substitutions, deletions and insertions divided by the reference word count. Lower is better. Terms recovered counts exact occurrences of the supplied vocabulary in the reference transcript, ignoring case.
+### What contextual hints change
 
-A **clip with extra hinted terms** (called a false clip in the original result files) is a recording where the output contains at least one listed term more often than the reference does. This includes repetitions, spelling differences and singular/plural errors. It does not tell you whether the model invented a new entity, and it misses errors involving words outside the hint list.
+A second experiment, conducted on **356 different recordings** on Mac MLX in December 2026, measured the effect of the `recall`, `balanced`, `precision` and `adaptive` presets. In that matched decoder test, original Nano with the `recall` preset recovered 141 of 164 expected terms, versus 76 without hints, but it also produced seven clips with extra hinted terms. Fine-tuned Nano with `adaptive` recovered 143 terms with two extra-term clips. These are *within-experiment* comparisons, **not** extra rows in the 2,559-clip leaderboard.
 
-For example, the two flagged clips for fine-tuned `precision` were:
+Those results explain the trade-off behind the presets: a stronger contextual reward usually helps names but can substitute a listed term for an unrelated word. The precise result depends on the checkpoint, the candidate list and how much the model already knows.
 
-| Reference excerpt | Output excerpt | What went wrong |
-| --- | --- | --- |
-| Morvayn | Morvayne | Same-sounding name, different spelling; also occurs without hints |
-| seen jarls come and go | seen Jarl come and go | Singular instead of plural |
-
-Fine-tuned `adaptive` also produced two flagged clips: the same Morvayn spelling and `sure` becoming `Shor`. The latter can change the meaning of ordinary speech. Original Nano with `recall` produced seven flags, including `winter hold` becoming `Winterhold` twice and `Asgeir` becoming `Astrid` once.
-
-AssemblyAI with hints had the lowest WER and highest term recall. Fine-tuned Nano with `precision` recovered 108 of 110 expected terms in the genuine Skyrim recordings, with no flagged clips among the 202 recordings whose references contained none of the supplied terms. Custom names were harder: it recovered 13 of 24, compared with 17 for `adaptive` and 21 for AssemblyAI with hints. For example, precision wrote `Ferris` and `Caden` in two recordings where adaptive correctly wrote `Feris` and `Kaidan`. Neither miss appears in the extra-term count.
-
-The local inference measurements are from one Mac; cloud measurements include API and network time. The fine-tuned results require weights and training metadata that aren't included in this repository. The corpus uses acted game dialogue, synthesized speech and audiobook readings, so it doesn't establish performance for noisy live gameplay or every other application.
-
-[Full benchmark, error examples and methods](docs/benchmark-2026-12-09.md) · [Machine-readable results](benchmarks/reports/2026-12-09.json)
+[Full 2,559-clip analysis and subgroup results](docs/benchmark-2026-12-13-frozen.md) · [356-clip decoder evaluation, examples and method](docs/benchmark-2026-12-09.md) · [Data provenance](docs/datasets.md) · [Frozen summary JSON](benchmarks/reports/2026-12-13-frozen-summary.json)
 
 ## Test your own recordings
 
