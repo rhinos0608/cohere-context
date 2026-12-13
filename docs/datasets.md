@@ -22,7 +22,7 @@ The Skyrim corpus contains copyrighted game recordings and derived text; no raw 
 
 ## Later 2B data work (documented for comparison only)
 
-The separate 2B project expanded training to 13,181 V7 examples: 6,170 original Skyrim, 5,811 reviewed Reverb-cloned synthetic Skyrim dialogue and 1,200 LibriSpeech replay. These were **not** used to train this Nano checkpoint. Synthetic source text had quality filtering, tag stripping and review; synthetic audio is a potential source of shared TTS artefacts and should not replace independent real-speaker evaluation.
+The separate 2B project expanded training to 13,181 V7 examples: 6,170 original Skyrim voice lines, 5,811 examples derived from **actual SkyrimNet dialogue captured in live-play conversation logs and subsequently spoken by Reverb TTS with cloned character voices**, and 1,200 LibriSpeech replay examples. Those 5,811 examples were processed into reviewed, speaker-/character-tagged **audio–transcript pairs**: the recorded gameplay dialogue remained the target text, while the speech signal was synthesized. Unsupported tags, pathological utterances and unresolved voice mappings were filtered. These data were **not** used to train this Nano checkpoint. Cloned synthetic audio may carry shared TTS artefacts, so independent real-speaker evaluation remains essential.
 
 A newer **V9 candidate is in preparation**, targeting accent and acoustic weaknesses using a bounded selection of VCTK (CC BY 4.0), FLEURS English US (CC BY 4.0), OpenSLR room responses/noise, and EdAcc for independent evaluation only. **Those datasets were not part of Nano, V7 or V8 training.** Downloading or preprocessing a dataset is not evidence that a subsequent checkpoint trained on it.
 
