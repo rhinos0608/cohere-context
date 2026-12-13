@@ -138,9 +138,21 @@ The frozen benchmark covers unseen voices, modded dialogue, custom names and 400
 
 ### What contextual hints change
 
-A second experiment, conducted on **356 different recordings** on Mac MLX in December 2026, measured the effect of the `recall`, `balanced`, `precision` and `adaptive` presets. In that matched decoder test, original Nano with the `recall` preset recovered 141 of 164 expected terms, versus 76 without hints, but it also produced seven clips with extra hinted terms. Fine-tuned Nano with `adaptive` recovered 143 terms with two extra-term clips. These are *within-experiment* comparisons, **not** extra rows in the 2,559-clip leaderboard.
+The earlier **356-clip Mac MLX experiment** measured the decoder directly. Each setting used **exactly the same audio, reference transcripts and (when enabled) fixed 96-term roster**. This suite contains 200 held-out Skyrim voice clips, 108 synthetic evaluation clips and 48 LibriSpeech clips, with **164 expected term occurrences**.
 
-Those results explain the trade-off behind the presets: a stronger contextual reward usually helps names but can substitute a listed term for an unrelated word. The precise result depends on the checkpoint, the candidate list and how much the model already knows.
+| Nano model and decoder | WER ↓ | Names recovered | Clips with extra hinted terms |
+| --- | ---: | ---: | ---: |
+| Original Nano, no hints | 5.66% | 76/164 | 0 |
+| Original Nano, `balanced` | 4.80% | 105/164 | **1** |
+| Original Nano, `recall` | **4.42%** | **141/164** | 7 |
+| Fine-tuned Nano, no hints | 3.93% | 119/164 | 1 |
+| **Fine-tuned Nano, `adaptive`** | **3.33%** | 143/164 | **2** |
+| Fine-tuned Nano, `precision` | 3.47% | 142/164 | 2 |
+| AssemblyAI Universal 3.6 Pro, with hints (cloud API) | **2.49%** | **159/164** | **1** |
+
+More aggressive bias helped original Nano recover 65 more names (`recall` versus stock), but increased unwanted term matches. On fine-tuned Nano, `adaptive` recovered 24 more names than unhinted decoding without the extreme false-term rate of its unrestricted high-bias preset. The cloud row used the same evaluation recordings but a different recognizer and contextual implementation.
+
+**These numbers are not part of the 2,559-clip frozen CUDA table above.** Compare configurations *within* each benchmark, not WERs *between* the two datasets. A clip flagged for an extra term can contain a different spelling or word inflection rather than a wholly fabricated name.
 
 [Full 2,559-clip analysis and subgroup results](docs/benchmark-2026-12-13-frozen.md) · [356-clip decoder evaluation, examples and method](docs/benchmark-2026-12-09.md) · [Data provenance](docs/datasets.md) · [Frozen summary JSON](benchmarks/reports/2026-12-13-frozen-summary.json)
 
