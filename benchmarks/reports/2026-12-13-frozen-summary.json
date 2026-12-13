@@ -1,0 +1,50 @@
+{
+  "report_date": "2026-12-13",
+  "framework": "Windows CUDA frozen ASR evaluation",
+  "source_manifest_sha256": "7337b24afe8d58c80d1a3dc5f57a467ba7c6396b73a1403d3e4fa761b71be223",
+  "total_clips": 4417,
+  "primary_subset": "fresh_all",
+  "primary_clips": 2559,
+  "decoder": "greedy, no hints",
+  "metrics": {
+    "original_nano": {
+      "wer": 0.05195,
+      "name_recall": 0.65412,
+      "custom_name_recall": 0.33058,
+      "false_name_insertions": 4
+    },
+    "fine_tuned_nano": {
+      "wer": 0.04366,
+      "name_recall": 0.76339,
+      "custom_name_recall": 0.27273,
+      "false_name_insertions": 20
+    }
+  },
+  "subgroup_wer": {
+    "fresh_vanilla_unseen_voice": [
+      0.05677,
+      0.04419
+    ],
+    "fresh_mod_original": [
+      0.06633,
+      0.05569
+    ],
+    "fresh_mod_custom_names": [
+      0.09384,
+      0.09043
+    ],
+    "fresh_librispeech_clean": [
+      0.02403,
+      0.02269
+    ],
+    "stress_noise_10db": [
+      0.08065,
+      0.0705
+    ],
+    "stress_room_echo": [
+      0.05977,
+      0.0431
+    ]
+  },
+  "note": "Subgroup pairs are [original_nano,fine_tuned_nano]. Stress groups are outside fresh_all. Rounded reporting precision; authoritative exact values remain in private frozen benchmark output. Not comparable to earlier 356-clip hinted MLX benchmark."
+}
