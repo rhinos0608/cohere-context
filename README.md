@@ -170,6 +170,26 @@ More aggressive bias helped original Nano recover 65 more names (`recall` versus
 
 **These numbers are not part of the 2,559-clip frozen CUDA table above.** Compare configurations *within* each benchmark, not WERs *between* the two datasets. A clip flagged for an extra term can contain a different spelling or word inflection rather than a wholly fabricated name.
 
+### Contextual bias calibration and benchmark limitations
+
+The contextual reward is an additive decoder log-score adjustment, not a probability or a training hyperparameter. Higher rewards can recover rare names but can also promote acoustically incorrect hinted words, increasing substitutions, insertions, repetition and overall word error rate (WER). Fine-tuned checkpoints may need less contextual pressure than stock checkpoints because some domain vocabulary is already encoded in the weights. The optimum is checkpoint-, decoder- and hint-roster-dependent.
+
+The MLX implementation exposes the following settings (see [presets.py](cohere_context/presets.py) and [decoder.py](cohere_context/decoder.py)):
+
+| Parameter | Current setting / meaning |
+| --- | --- |
+| `COHERE_CONTEXT_BIAS` | Base reward: balanced/precision +8; recall/precision-high +16; legacy +16; stock disables hints |
+| `COHERE_CONTEXT_START_GAP` | 9 by default; maximum score gap for starting a hinted term |
+| `COHERE_CONTEXT_BEAMS` | 4 by default, bounded to 2–8 |
+| `COHERE_CONTEXT_PROFILE` | Auto, focused, crowded or legacy; changes the reward shaping |
+| Adaptive preset | Frequency-dependent base reward from +12 for unseen terms down to +5 for terms with at least 32 training occurrences; logarithmic interpolation; requires real training counts |
+
+These are base rewards, not identical effective bonuses for every spelling: token length, roster size, profile and prefix shaping can modify the reward. Precision presets additionally verify contextual edits against an unhinted hypothesis. The adaptive preset uses its fixed frequency-dependent rule rather than an arbitrary bias override.
+
+**Planned calibration:** a subsequent controlled bias-strength matrix will evaluate +2 through +12 in unit increments, with a matched no-hint beam control and existing higher-strength presets retained as historical reference points. Selection will use a small frozen validation panel with both term-positive and term-negative audio, including ordinary English. We will report WER, CER, term recall, precision and false insertions, select strengths separately for each checkpoint, and re-evaluate selected settings on the full benchmark. Broader sensitivity to prefix shaping, beam width, start gap, roster size and adaptive frequency rules remains follow-up work; these are not claimed to have been jointly optimized. The current published results remain unchanged, and no improvement from recalibration is assumed until measured.
+
+**Interpretation of existing Nano results:** the 356-clip MLX preset comparison used a fixed 96-term roster. In particular, the +16 recall setting is relatively aggressive, and the observed increase in extra-term matches suggests that bias calibration could materially affect hinted WER. The earlier results are valid for the evaluated presets, not a measured optimum over the bias range. The 2,559-clip frozen Nano checkpoint scores are unhinted and are not affected by this limitation. Nano was not evaluated with contextual hints on that entire suite; the planned full evaluation will address this separately from the 2B CUDA experiment.
+
 [Full 2,559-clip analysis and subgroup results](docs/benchmark-2026-12-13-frozen.md) · [356-clip decoder evaluation, examples and method](docs/benchmark-2026-12-09.md) · [Data provenance](docs/datasets.md) · [Frozen summary JSON](benchmarks/reports/2026-12-13-frozen-summary.json)
 
 ## How the Nano fine-tune was trained
